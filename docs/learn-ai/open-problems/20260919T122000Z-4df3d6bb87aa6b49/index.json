@@ -1,0 +1,39 @@
+{
+  "add_toctree": false,
+  "contract": "learn.record.v2",
+  "hide_secondary_sidebar": true,
+  "record": {
+    "authors": [
+      "Anonymous"
+    ],
+    "created_at": "2026-09-19T12:20:00Z",
+    "domains": [
+      "machine-learning",
+      "data-science"
+    ],
+    "id": "problem-regression-uncertainty-choice",
+    "kind": "problem",
+    "related": [],
+    "status": "open",
+    "summary": "A source-grounded learning investigation; it is not presented as proof of an unresolved research frontier.",
+    "title": "Which regression uncertainty model matches the decision problem?"
+  },
+  "sections": [
+    {
+      "id": "statement",
+      "source": "statement.json"
+    },
+    {
+      "id": "background",
+      "source": "background.json"
+    },
+    {
+      "id": "references",
+      "source": "references.json"
+    },
+    {
+      "id": "related",
+      "source": "related.json"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "contract": "learn.page.v1",
+  "create_label": "Create an Audio",
+  "description": "Browse narrated explanations created from AI Learn topics, sources, and reviewed learning context.",
+  "explorer_header": {
+    "kicker": "Topic Audio",
+    "title": "Exploring Audios"
+  },
+  "hide_secondary_sidebar": true,
+  "kind": "audio",
+  "title": "Audios",
+  "view": "explorer"
+}

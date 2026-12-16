@@ -1,0 +1,167 @@
+{
+  "base_revision": "tree-c188d1fee90ee465",
+  "contract": "learn.publication.v2",
+  "operations": [
+    {
+      "created_at": "2026-09-19T12:00:00Z",
+      "draft": {
+        "contract": "learn.record-creation-draft.v1",
+        "domains": [
+          "machine-learning",
+          "data-science"
+        ],
+        "kind": "source",
+        "requires_metadata_review": true,
+        "sections": [
+          {
+            "body": "Official scikit-learn 1.9 guidance for linear estimators, regularization, Bayesian linear regression, logistic regression, and generalized linear models.",
+            "id": "overview",
+            "title": "Overview"
+          },
+          {
+            "body": "Covers the linear-model family used by the Bayesian Regression topic. Re-check the locator when scikit-learn publishes a new stable release.",
+            "id": "scope",
+            "title": "Scope"
+          }
+        ],
+        "summary": "Official scikit-learn 1.9 guidance for linear estimators, regularization, Bayesian linear regression, logistic regression, and generalized linear models.",
+        "title": "scikit-learn: Linear Models",
+        "url": "https://scikit-learn.org/1.9/modules/linear_model.html"
+      },
+      "metadata_reviewed": true,
+      "op": "create-record",
+      "record_id": "source-sklearn-linear-models"
+    },
+    {
+      "created_at": "2026-09-19T12:00:00Z",
+      "draft": {
+        "contract": "learn.record-creation-draft.v1",
+        "domains": [
+          "machine-learning",
+          "data-science"
+        ],
+        "kind": "source",
+        "requires_metadata_review": true,
+        "sections": [
+          {
+            "body": "Official scikit-learn 1.9 guidance for Gaussian-process regression and classification, kernels, and hyperparameter optimization.",
+            "id": "overview",
+            "title": "Overview"
+          }
+        ],
+        "summary": "Official scikit-learn 1.9 guidance for Gaussian-process regression and classification, kernels, and hyperparameter optimization.",
+        "title": "scikit-learn: Gaussian Processes",
+        "url": "https://scikit-learn.org/1.9/modules/gaussian_process.html"
+      },
+      "metadata_reviewed": true,
+      "op": "create-record",
+      "record_id": "source-sklearn-gaussian-processes"
+    },
+    {
+      "created_at": "2026-09-19T12:10:00Z",
+      "draft": {
+        "contract": "learn.record-creation-draft.v1",
+        "domains": [
+          "machine-learning",
+          "data-science"
+        ],
+        "kind": "topic",
+        "sections": [
+          {
+            "body": "Bayesian linear regression places probability distributions over model parameters so estimation can express parameter uncertainty instead of returning only a single coefficient vector.",
+            "id": "summary",
+            "title": "Summary"
+          },
+          {
+            "body": "Use BayesianRidge or ARDRegression when a linear model is appropriate and uncertainty over coefficients or predictions matters. Inspect prior assumptions and posterior uncertainty rather than treating a Bayesian label as a guarantee of calibrated uncertainty.",
+            "id": "practical-applications",
+            "title": "Practical Applications"
+          },
+          {
+            "body": "Prior — a probability model for parameters before observing the current data.\n\nPosterior — the updated parameter distribution after conditioning on observed data.\n\nARD — automatic relevance determination, which can shrink less-supported coefficients strongly.",
+            "id": "glossary",
+            "title": "Glossary"
+          },
+          {
+            "body": "Compare BayesianRidge with ordinary regularized linear models. Examine how posterior uncertainty changes with data size. Compare linear Bayesian uncertainty with kernel-based Gaussian-process uncertainty.",
+            "id": "continue-learning",
+            "title": "Continue Learning"
+          }
+        ],
+        "summary": "Bayesian linear regression places probability distributions over model parameters so estimation can express parameter uncertainty instead of returning only a single coefficient vector.",
+        "title": "Bayesian Regression"
+      },
+      "op": "create-record",
+      "record_id": "topic-bayesian-regression"
+    },
+    {
+      "created_at": "2026-09-19T12:10:00Z",
+      "draft": {
+        "contract": "learn.record-creation-draft.v1",
+        "domains": [
+          "machine-learning",
+          "data-science"
+        ],
+        "kind": "topic",
+        "sections": [
+          {
+            "body": "Gaussian Processes define distributions over functions through kernels, providing probabilistic regression or classification together with predictive uncertainty.",
+            "id": "summary",
+            "title": "Summary"
+          },
+          {
+            "body": "Use Gaussian-process models when uncertainty and flexible smooth function modeling matter and dataset size is moderate. Treat kernel design and hyperparameter optimization as core modeling decisions, and account for computational growth with sample size.",
+            "id": "practical-applications",
+            "title": "Practical Applications"
+          },
+          {
+            "body": "Kernel — a covariance function describing how function values co-vary across inputs.\n\nPosterior predictive distribution — the distribution of predictions after conditioning on observed data.\n\nMarginal likelihood — an objective used to tune Gaussian-process kernel hyperparameters.",
+            "id": "glossary",
+            "title": "Glossary"
+          },
+          {
+            "body": "Compare Bayesian linear regression with Gaussian-process regression. Compose kernels that encode different assumptions. Measure how training and prediction costs change as the dataset grows.",
+            "id": "continue-learning",
+            "title": "Continue Learning"
+          }
+        ],
+        "summary": "Gaussian Processes define distributions over functions through kernels, providing probabilistic regression or classification together with predictive uncertainty.",
+        "title": "Gaussian Processes"
+      },
+      "op": "create-record",
+      "record_id": "topic-gaussian-processes"
+    },
+    {
+      "created_at": "2026-09-19T12:20:00Z",
+      "draft": {
+        "contract": "learn.record-creation-draft.v1",
+        "domains": [
+          "machine-learning",
+          "data-science"
+        ],
+        "kind": "problem",
+        "sections": [
+          {
+            "body": "Compare Bayesian linear regression, Gaussian-process regression, and distribution-aware GLMs when uncertainty, nonlinear structure, or target-distribution assumptions matter.",
+            "id": "statement",
+            "title": "Statement"
+          },
+          {
+            "body": "These estimator families express different assumptions: Bayesian linear models retain a linear mean structure with parameter distributions, Gaussian processes define kernel-based distributions over functions, and GLMs specify target distributions and links. Model choice should follow the uncertainty question and data-generating constraints rather than the word “probabilistic” alone.",
+            "id": "background",
+            "title": "Background"
+          },
+          {
+            "body": "Use the Linear Models and Gaussian Processes guides as the source layer, then validate predictive intervals or probability statements with metrics appropriate to the application.",
+            "id": "references",
+            "title": "References"
+          }
+        ],
+        "summary": "A source-grounded learning investigation; it is not presented as proof of an unresolved research frontier.",
+        "title": "Which regression uncertainty model matches the decision problem?"
+      },
+      "op": "create-record",
+      "record_id": "problem-regression-uncertainty-choice"
+    }
+  ]
+}

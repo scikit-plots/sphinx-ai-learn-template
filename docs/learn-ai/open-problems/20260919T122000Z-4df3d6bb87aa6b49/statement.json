@@ -1,0 +1,15 @@
+{
+  "contract": "learn.section.v1",
+  "hide_secondary_sidebar": true,
+  "record_id": "problem-regression-uncertainty-choice",
+  "section": {
+    "body": "Compare Bayesian linear regression, Gaussian-process regression, and distribution-aware GLMs when uncertainty, nonlinear structure, or target-distribution assumptions matter.",
+    "citations": [],
+    "contributors": [
+      "Anonymous"
+    ],
+    "id": "statement",
+    "links": [],
+    "title": "Statement"
+  }
+}

@@ -1,0 +1,76 @@
+# copier.yml — OPTIONAL generator/updater for this template.
+#
+#   copier copy  gh:scikit-plots/sphinx-ai-learn-template my-site   # new site
+#   copier update                                                   # later: pull template improvements
+#
+# Only site.toml (and the answers file) are rendered; every other file is copied
+# verbatim, so the template repository itself is a runnable site. Copier skips
+# a file whose templated sibling exists (site.toml vs site.toml.copier), and CI
+# proves that rendering with default answers reproduces the committed site.toml.
+# There are no tasks or hooks: Copier never needs --trust for this template.
+_min_copier_version: "9.4.0"
+_templates_suffix: .copier
+_answers_file: .copier-answers.yml
+_exclude:
+  # Copier defaults (an explicit list replaces them)
+  - copier.yml
+  - copier.yaml
+  - "~*"
+  - "*.py[co]"
+  - __pycache__
+  - .git
+  - .DS_Store
+  # the template's own working notes and build output
+  - tasks
+  - docs/_build
+  - .cache
+  - .nox
+  - .venv
+  - .ruff_cache
+  - .pytest_cache
+
+project_name:
+  type: str
+  help: Site title (browser tab, navigation, footer)
+  default: Learn Hub
+  validator: "{% if not project_name.strip() %}required{% endif %}"
+
+author:
+  type: str
+  help: Copyright holder / author line
+  default: "{{ project_name }} contributors"
+
+year:
+  type: int
+  help: First copyright year
+  default: 2026
+
+site_id:
+  type: str
+  help: Stable lowercase id; browser bookmarks are keyed by it, so keep it once published
+  default: "{{ project_name | lower | replace(' ', '-') }}"
+  validator: >-
+    {% if not site_id
+       or site_id[0] not in 'abcdefghijklmnopqrstuvwxyz'
+       or site_id | length > 64
+       or site_id | list | reject('in', 'abcdefghijklmnopqrstuvwxyz0123456789-_') | list | length > 0 %}
+    must start with a-z and contain only a-z, 0-9, '-' or '_' (max 64)
+    {% endif %}
+
+repository_url:
+  type: str
+  help: https:// URL of the site's repository (empty hides the link)
+  default: ""
+  validator: >-
+    {% if repository_url and not repository_url.startswith('https://') %}
+    must be an https:// URL or empty
+    {% endif %}
+
+theme:
+  type: str
+  help: HTML theme
+  choices:
+    - pydata_sphinx_theme
+    - furo
+    - alabaster
+  default: pydata_sphinx_theme

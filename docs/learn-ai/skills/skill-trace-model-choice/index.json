@@ -1,0 +1,19 @@
+{
+  "author": "Scikit-Plots Learn",
+  "authors": [
+    "Scikit-Plots Learn"
+  ],
+  "contract": "learn.skill.v1",
+  "default_enabled": false,
+  "description": "A reusable decision log for selecting an estimator without hard-coded rankings.",
+  "domains": [
+    "machine-learning"
+  ],
+  "empty_message": "No one has applied Trace a model choice from requirements to evidence to this topic yet.",
+  "hide_secondary_sidebar": true,
+  "id": "skill-trace-model-choice",
+  "instruction": "1. Write the task, target, dataset shape, latency, memory, interpretability, and uncertainty requirements.\n2. Map those requirements to a short candidate set.\n3. Link each inclusion or exclusion to an explicit source or measured constraint.\n4. Compare candidates under the same validation protocol.\n5. Record the chosen trade-off and what evidence would cause the decision to change.\n6. On re-run, rebuild the decision log from current requirements and evidence rather than appending a new verdict to the old one.",
+  "order": 50,
+  "related": [],
+  "title": "Trace a model choice from requirements to evidence"
+}

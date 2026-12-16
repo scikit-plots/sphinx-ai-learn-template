@@ -1,0 +1,773 @@
+# docs/_ext/learn_site.py
+#
+# SPDX-License-Identifier: BSD-3-Clause
+"""
+Site configuration, extension-stack resolution and preflight checks.
+
+This module is the template's only glue code between ``site.toml`` (what the
+site owner edits), the scikit-plots Sphinx stack (vendored or installed) and
+Sphinx. It is imported by ``docs/conf.py`` and by ``tools/learn_content.py``,
+and it is also a tiny Sphinx extension (:func:`setup`).
+
+Importing it needs only the standard library (plus ``tomli`` on Python 3.10);
+Sphinx is imported lazily inside the Sphinx-facing functions.
+
+Notes
+-----
+**User notes.** Edit ``site.toml``, not this file. Two environment variables
+override it for one run:
+
+- ``SPHINX_EXT_SOURCE`` -- ``vendored`` (default), ``installed`` or the
+  absolute path of a ``_sphinx_ext`` directory (live upstream development);
+- ``SPHINX_THEME`` -- one of :data:`THEMES` (used by the CI theme matrix).
+
+**Developer notes.** Every check fails closed with a message that names the
+file to edit or the command to run. The three stack sources are mutually
+exclusive per process: upstream's ``_extension_setup.check_namespace`` refuses a
+second root, and :func:`resolve_stack` refuses to switch roots after one was
+imported.
+
+Examples
+--------
+>>> sorted(THEMES)[:2]
+['alabaster', 'furo']
+>>> parse_stack_source("vendored")
+('vendored', None)
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import hashlib
+import importlib
+import importlib.util
+import json
+import os
+import platform
+import re
+import sys
+from collections.abc import Mapping
+from pathlib import Path
+
+__all__ = [
+    "REQUIRED_STACK_API",
+    "STACK_ROOTS",
+    "THEMES",
+    "SiteConfig",
+    "SiteConfigError",
+    "Stack",
+    "load_site_config",
+    "parse_stack_source",
+    "required_members",
+    "resolve_stack",
+    "setup",
+    "vendored_tree_problems",
+]
+
+#: Template version; also written into the build manifest.
+TEMPLATE_VERSION = "1.0.0"
+#: ``site.toml`` schema this module reads.
+SITE_SCHEMA = 1
+#: Cross-extension API of the scikit-plots stack this template is written for
+#: (``_sphinx_ext.SPHINX_EXT_STACK_API``). Upstream bumps it only for an
+#: incompatible change, so a mismatch must stop the build.
+REQUIRED_STACK_API = 1
+#: Import roots of the stack, by source kind.
+STACK_ROOTS = {
+    "vendored": "_sphinx_ext",
+    "installed": "scikitplot._externals._sphinx_ext",
+    "path": "_sphinx_ext",
+}
+#: Supported themes: name -> (import name, requirement to install).
+THEMES = {
+    "pydata_sphinx_theme": ("pydata_sphinx_theme", "pydata-sphinx-theme"),
+    "furo": ("furo", "furo"),
+    "alabaster": ("alabaster", "alabaster (ships with Sphinx)"),
+}
+#: Members that a configuration needs beyond ``_sphinx_ai_learn`` itself.
+#: Mirrors the conditional ``setup_extension`` calls upstream; the vendoring
+#: tool fails if upstream adds a conditional dependency this table lacks.
+FEATURE_MEMBERS = {
+    "media": ("_sphinx_gallery_grid", "_sphinxcontrib_youtube"),
+    "assistant": ("_sphinx_ai_assistant",),
+}
+_ID_RE = re.compile(r"[a-z][a-z0-9_-]{0,63}")
+_SEARCH_VARIANTS = ("pill-overflow", "classic")
+_RUNTIMES = ("none", "assistant")
+
+
+class SiteConfigError(ValueError):
+    """``site.toml`` or the environment selects an invalid configuration."""
+
+
+# ---------------------------------------------------------------------------
+# site.toml
+# ---------------------------------------------------------------------------
+
+
+@dataclasses.dataclass(frozen=True)
+class SiteConfig:
+    """
+    Validated contents of ``site.toml``.
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        The file that was read.
+    project, author, copyright, language : str
+        Sphinx project metadata.
+    repository_url : str
+        HTTPS URL of the site's repository, or ``""``.
+    base_url : str
+        Canonical HTTPS base URL, or ``""`` (Read the Docs supplies one).
+    theme : str
+        One of :data:`THEMES`.
+    content_root, site_id, runtime, explorer_search_variant : str
+        ``ai_learn_*`` options of the extension.
+    media : bool
+        ``ai_learn_media``.
+    youtube_subscribe_url : str
+        ``ai_learn_youtube_subscribe_url``.
+    stack_source : str
+        ``vendored``, ``installed`` or an absolute ``_sphinx_ext`` path.
+    manifest : bool
+        Write ``build-manifest.json`` into the HTML output.
+    """
+
+    path: Path
+    project: str
+    author: str
+    copyright: str
+    language: str
+    repository_url: str
+    base_url: str
+    theme: str
+    content_root: str
+    site_id: str
+    runtime: str
+    media: bool
+    explorer_search_variant: str
+    youtube_subscribe_url: str
+    stack_source: str
+    manifest: bool
+
+
+def _load_toml(path: Path) -> dict:
+    """Parse TOML with :mod:`tomllib`, or ``tomli`` on Python 3.10."""
+    try:
+        import tomllib  # noqa: PLC0415 -- Python >= 3.11
+    except ModuleNotFoundError:  # pragma: no cover - Python 3.10 only
+        try:
+            import tomli as tomllib  # noqa: PLC0415
+        except ModuleNotFoundError as exc:
+            raise SiteConfigError(
+                "Python 3.10 needs 'tomli' to read site.toml: pip install -r requirements/docs.txt"
+            ) from exc
+    try:
+        with path.open("rb") as stream:
+            return tomllib.load(stream)
+    except FileNotFoundError as exc:
+        raise SiteConfigError(f"{path} not found; copy it from the template") from exc
+    except tomllib.TOMLDecodeError as exc:
+        raise SiteConfigError(f"{path} is not valid TOML: {exc}") from exc
+
+
+def _table(data: Mapping, name: str, allowed: set[str]) -> Mapping:
+    """Return one sub-table, rejecting unknown keys (typos must not be ignored)."""
+    table = data.get(name, {})
+    if not isinstance(table, dict):
+        raise SiteConfigError(f"site.toml: [{name}] must be a table")
+    unknown = sorted(set(table) - allowed)
+    if unknown:
+        raise SiteConfigError(f"site.toml: unknown key(s) in [{name}]: {unknown}")
+    return table
+
+
+def _text(table: Mapping, key: str, default: str, *, where: str, limit: int = 200) -> str:
+    """Return a bounded single-line string option."""
+    value = table.get(key, default)
+    if not isinstance(value, str):
+        raise SiteConfigError(f"site.toml: {where}.{key} must be a string")
+    if len(value) > limit or any(ord(ch) < 32 for ch in value):
+        raise SiteConfigError(f"site.toml: {where}.{key} is too long or has control characters")
+    return value.strip()
+
+
+def _https_or_empty(value: str, where: str) -> str:
+    """Accept ``""`` or an ``https://`` URL without credentials."""
+    if not value:
+        return ""
+    if not re.fullmatch(r"https://[^\s/@:]+(:\d+)?(/[^\s]*)?", value):
+        raise SiteConfigError(f"site.toml: {where} must be an https:// URL or empty, got {value!r}")
+    return value
+
+
+def load_site_config(path: Path, environ: Mapping[str, str] | None = None) -> SiteConfig:
+    r"""
+    Read and validate ``site.toml``, applying environment overrides.
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        Location of ``site.toml``.
+    environ : mapping, optional
+        Environment used for ``SPHINX_EXT_SOURCE`` and ``SPHINX_THEME``;
+        defaults to :data:`os.environ`.
+
+    Returns
+    -------
+    SiteConfig
+        Validated, normalised configuration.
+
+    Raises
+    ------
+    SiteConfigError
+        On a missing file, an unknown key, a wrong type or an invalid value.
+
+    Examples
+    --------
+    >>> import tempfile, pathlib
+    >>> tmp = pathlib.Path(tempfile.mkdtemp()) / "site.toml"
+    >>> _ = tmp.write_text('schema = 1\n[project]\nname = "Demo"\n', encoding="utf-8")
+    >>> load_site_config(tmp, environ={}).site_id
+    'learn-hub'
+    """
+    environ = os.environ if environ is None else environ
+    data = _load_toml(path)
+    unknown = sorted(set(data) - {"schema", "project", "theme", "ai_learn", "stack", "build"})
+    if unknown:
+        raise SiteConfigError(f"site.toml: unknown top-level key(s): {unknown}")
+    if data.get("schema") != SITE_SCHEMA:
+        raise SiteConfigError(
+            f"site.toml: schema must be {SITE_SCHEMA} (got {data.get('schema')!r}); "
+            "see CHANGELOG.md for migrations"
+        )
+    project = _table(
+        data, "project", {"name", "author", "copyright", "language", "repository_url", "base_url"}
+    )
+    theme = _table(data, "theme", {"name"})
+    learn = _table(
+        data,
+        "ai_learn",
+        {
+            "content_root",
+            "site_id",
+            "runtime",
+            "media",
+            "explorer_search_variant",
+            "youtube_subscribe_url",
+        },
+    )
+    stack = _table(data, "stack", {"source"})
+    build = _table(data, "build", {"manifest"})
+
+    name = _text(project, "name", "", where="project", limit=100)
+    if not name:
+        raise SiteConfigError("site.toml: project.name is required")
+    author = _text(project, "author", f"{name} contributors", where="project")
+    theme_name = environ.get("SPHINX_THEME") or _text(
+        theme, "name", "pydata_sphinx_theme", where="theme"
+    )
+    if theme_name not in THEMES:
+        raise SiteConfigError(
+            f"theme {theme_name!r} is not supported; choose one of {sorted(THEMES)}"
+        )
+    content_root = _text(learn, "content_root", "learn-ai", where="ai_learn")
+    if not all(_ID_RE.fullmatch(part) for part in content_root.split("/")):
+        raise SiteConfigError("site.toml: ai_learn.content_root must be lowercase/slug segments")
+    site_id = _text(learn, "site_id", "learn-hub", where="ai_learn", limit=64)
+    if not _ID_RE.fullmatch(site_id):
+        raise SiteConfigError("site.toml: ai_learn.site_id must match [a-z][a-z0-9_-]*")
+    runtime = _text(learn, "runtime", "none", where="ai_learn")
+    if runtime not in _RUNTIMES:
+        raise SiteConfigError(f"site.toml: ai_learn.runtime must be one of {_RUNTIMES}")
+    media = learn.get("media", False)
+    if not isinstance(media, bool):
+        raise SiteConfigError("site.toml: ai_learn.media must be true or false")
+    variant = _text(learn, "explorer_search_variant", "pill-overflow", where="ai_learn")
+    if variant not in _SEARCH_VARIANTS:
+        raise SiteConfigError(
+            f"site.toml: ai_learn.explorer_search_variant must be one of {_SEARCH_VARIANTS}"
+        )
+    manifest = build.get("manifest", True)
+    if not isinstance(manifest, bool):
+        raise SiteConfigError("site.toml: build.manifest must be true or false")
+    source = environ.get("SPHINX_EXT_SOURCE") or _text(
+        stack, "source", "vendored", where="stack", limit=4096
+    )
+    parse_stack_source(source)  # validates
+    return SiteConfig(
+        path=path,
+        project=name,
+        author=author,
+        copyright=_text(project, "copyright", author, where="project"),
+        language=_text(project, "language", "en", where="project", limit=16),
+        repository_url=_https_or_empty(
+            _text(project, "repository_url", "", where="project", limit=2048),
+            "project.repository_url",
+        ),
+        base_url=_https_or_empty(
+            _text(project, "base_url", "", where="project", limit=2048), "project.base_url"
+        ),
+        theme=theme_name,
+        content_root=content_root,
+        site_id=site_id,
+        runtime=runtime,
+        media=media,
+        explorer_search_variant=variant,
+        youtube_subscribe_url=_text(
+            learn, "youtube_subscribe_url", "", where="ai_learn", limit=2048
+        ),
+        stack_source=source,
+        manifest=manifest,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Extension stack
+# ---------------------------------------------------------------------------
+
+
+@dataclasses.dataclass(frozen=True)
+class Stack:
+    """
+    The scikit-plots extension stack selected for this process.
+
+    Parameters
+    ----------
+    source : {"vendored", "installed", "path"}
+        Where the code comes from.
+    root : str
+        Import root (``"_sphinx_ext"`` or ``"scikitplot._externals._sphinx_ext"``).
+    directory : pathlib.Path
+        Directory of the imported root package.
+    api : int
+        Value of ``SPHINX_EXT_STACK_API`` reported by the stack.
+    """
+
+    source: str
+    root: str
+    directory: Path
+    api: int
+
+    def module(self, member: str) -> str:
+        """
+        Return the dotted module name of a stack member.
+
+        Parameters
+        ----------
+        member : str
+            Member name, e.g. ``"_sphinx_ai_learn"``.
+
+        Returns
+        -------
+        str
+            ``f"{root}.{member}"``.
+        """
+        return f"{self.root}.{member}"
+
+    def has(self, member: str) -> bool:
+        """
+        Return whether a member is present, without importing it.
+
+        Parameters
+        ----------
+        member : str
+            Member name.
+
+        Returns
+        -------
+        bool
+            ``True`` when the member package or module exists in this stack.
+        """
+        return (self.directory / member / "__init__.py").is_file() or (
+            self.directory / f"{member}.py"
+        ).is_file()
+
+
+def parse_stack_source(value: str) -> tuple[str, Path | None]:
+    """
+    Parse a stack source setting.
+
+    Parameters
+    ----------
+    value : str
+        ``"vendored"``, ``"installed"``, or an absolute path of a
+        ``_sphinx_ext`` directory.
+
+    Returns
+    -------
+    tuple of (str, pathlib.Path or None)
+        The kind and, for ``"path"``, the directory.
+
+    Raises
+    ------
+    SiteConfigError
+        For any other value, a relative path or a path that is not a
+        ``_sphinx_ext`` package.
+
+    Examples
+    --------
+    >>> parse_stack_source("installed")
+    ('installed', None)
+    """
+    if value in ("vendored", "installed"):
+        return value, None
+    path = Path(value).expanduser()
+    if not path.is_absolute():
+        raise SiteConfigError(
+            f"stack source must be 'vendored', 'installed' or an absolute path, got {value!r}"
+        )
+    if path.name != "_sphinx_ext" or not (path / "__init__.py").is_file():
+        raise SiteConfigError(f"{path} is not a _sphinx_ext package directory")
+    return "path", path.resolve()
+
+
+def resolve_stack(repo_root: Path, source: str) -> Stack:
+    """
+    Make the selected stack importable and verify its compatibility.
+
+    Parameters
+    ----------
+    repo_root : pathlib.Path
+        Repository root (``vendor/`` lives there).
+    source : str
+        Stack source as accepted by :func:`parse_stack_source`.
+
+    Returns
+    -------
+    Stack
+        The imported, API-checked stack.
+
+    Raises
+    ------
+    SiteConfigError
+        If the stack is missing, already imported from another location, or
+        reports an incompatible ``SPHINX_EXT_STACK_API``.
+
+    Notes
+    -----
+    For ``vendored`` and ``path`` the parent directory of ``_sphinx_ext`` is
+    prepended to :data:`sys.path` once. If a ``_sphinx_ext`` package is already
+    imported from another directory (for example a docs helper package with the
+    same name), the call fails instead of mixing two copies in one process.
+    """
+    kind, path = parse_stack_source(source)
+    root = STACK_ROOTS[kind]
+    if kind == "vendored":
+        path = (repo_root / "vendor" / "_sphinx_ext").resolve()
+        if not (path / "__init__.py").is_file():
+            raise SiteConfigError(
+                f"vendored stack missing at {path}; run: python tools/sphinx_ext_vendor.py sync"
+            )
+    if path is not None:
+        parent = str(path.parent)
+        loaded = sys.modules.get("_sphinx_ext")
+        if loaded is not None and Path(loaded.__file__).resolve().parent != path:
+            raise SiteConfigError(
+                f"_sphinx_ext is already imported from {Path(loaded.__file__).parent}; "
+                f"refusing to also load {path} in the same process"
+            )
+        if parent not in sys.path:
+            sys.path.insert(0, parent)
+    try:
+        package = importlib.import_module(root)
+    except ImportError as exc:
+        hint = (
+            "pip install scikit-plots-skinny scikit-plots-sphinx-ext (see README: 'installed' mode)"
+            if kind == "installed"
+            else "python tools/sphinx_ext_vendor.py check"
+        )
+        raise SiteConfigError(
+            f"cannot import the {kind} extension stack {root!r}: {exc}; {hint}"
+        ) from exc
+    api = getattr(package, "SPHINX_EXT_STACK_API", None)
+    if api != REQUIRED_STACK_API:
+        raise SiteConfigError(
+            f"{root} reports SPHINX_EXT_STACK_API={api!r}, this template needs "
+            f"{REQUIRED_STACK_API}; update the template or pin an older stack"
+        )
+    stack = Stack(kind, root, Path(package.__file__).resolve().parent, api)
+    if not stack.has("_sphinx_ai_learn"):
+        raise SiteConfigError(f"{stack.directory} has no _sphinx_ai_learn member")
+    return stack
+
+
+def required_members(*, media: bool, runtime: str) -> tuple[str, ...]:
+    """
+    Return the stack members a configuration needs besides ``_sphinx_ai_learn``.
+
+    Parameters
+    ----------
+    media : bool
+        ``ai_learn_media``.
+    runtime : str
+        ``ai_learn_runtime``.
+
+    Returns
+    -------
+    tuple of str
+        Sorted member names.
+
+    Examples
+    --------
+    >>> required_members(media=True, runtime="none")
+    ('_sphinx_gallery_grid', '_sphinxcontrib_youtube')
+    """
+    members: set[str] = set()
+    if media:
+        members.update(FEATURE_MEMBERS["media"])
+    if runtime == "assistant":
+        members.update(FEATURE_MEMBERS["assistant"])
+    return tuple(sorted(members))
+
+
+def check_members(stack: Stack, *, media: bool, runtime: str) -> None:
+    """
+    Fail with instructions when a configuration needs absent stack members.
+
+    Parameters
+    ----------
+    stack : Stack
+        The resolved stack.
+    media : bool
+        ``ai_learn_media``.
+    runtime : str
+        ``ai_learn_runtime``.
+
+    Raises
+    ------
+    SiteConfigError
+        Naming the missing members and how to obtain them for this source.
+    """
+    missing = [m for m in required_members(media=media, runtime=runtime) if not stack.has(m)]
+    if not missing:
+        return
+    if stack.source == "vendored":
+        how = (
+            "move them from `exclude-conditional` to `optional` in [tool.sphinx-ext-vendor] "
+            "of pyproject.toml, then run: python tools/sphinx_ext_vendor.py sync"
+        )
+    elif stack.source == "installed":
+        how = "install the matching extras of scikit-plots-sphinx-ext"
+    else:
+        how = f"use a complete _sphinx_ext checkout instead of {stack.directory}"
+    raise SiteConfigError(
+        f"this configuration (media={media}, runtime={runtime!r}) needs {missing}, "
+        f"which the {stack.source} stack does not contain: {how}"
+    )
+
+
+def check_theme(theme: str) -> None:
+    """
+    Fail with an install hint when the configured theme is not importable.
+
+    Parameters
+    ----------
+    theme : str
+        A key of :data:`THEMES`.
+
+    Raises
+    ------
+    SiteConfigError
+        If the theme's package cannot be found.
+    """
+    module, requirement = THEMES[theme]
+    if importlib.util.find_spec(module) is None:
+        raise SiteConfigError(f"theme {theme!r} is not installed: pip install {requirement}")
+
+
+# ---------------------------------------------------------------------------
+# Vendored-tree integrity (cheap; full check: tools/sphinx_ext_vendor.py check)
+# ---------------------------------------------------------------------------
+
+
+def vendored_tree_problems(repo_root: Path, lock_name: str = "sphinx-ext.lock.json") -> list[str]:
+    """
+    Compare ``vendor/_sphinx_ext`` with the lock, byte for byte.
+
+    Parameters
+    ----------
+    repo_root : pathlib.Path
+        Repository root.
+    lock_name : str, default="sphinx-ext.lock.json"
+        Lock file name at the repository root.
+
+    Returns
+    -------
+    list of str
+        Problems (``missing:``, ``modified:``, ``unowned:``); empty when the
+        tree matches. Byte-code caches are ignored.
+    """
+    lock_path = repo_root / lock_name
+    dest = repo_root / "vendor" / "_sphinx_ext"
+    try:
+        lock = json.loads(lock_path.read_text(encoding="utf-8"))
+        expected: dict[str, str] = lock["files"]
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return [f"lock: cannot read {lock_path.name}: {exc}"]
+    problems = []
+    present = {}
+    for current, dirnames, filenames in os.walk(dest):
+        dirnames[:] = [d for d in dirnames if d != "__pycache__"]
+        for name in filenames:
+            if name.endswith((".pyc", ".pyo")):
+                continue
+            full = Path(current) / name
+            present[full.relative_to(dest).as_posix()] = full
+    for rel in sorted(set(expected) - set(present)):
+        problems.append(f"missing: {rel}")
+    for rel in sorted(set(present) - set(expected)):
+        problems.append(f"unowned: {rel}")
+    for rel in sorted(set(expected) & set(present)):
+        digest = "sha256:" + hashlib.sha256(present[rel].read_bytes()).hexdigest()
+        if digest != expected[rel]:
+            problems.append(f"modified: {rel}")
+    return problems
+
+
+# ---------------------------------------------------------------------------
+# Sphinx extension
+# ---------------------------------------------------------------------------
+
+
+def _check_media_content(app, config) -> None:
+    """
+    Reject video records with YouTube media when ``ai_learn_media`` is off.
+
+    Runs after the materializer (priority 600), reusing its validated catalog,
+    so it costs nothing extra. Without it, each such record fails later with a
+    bare ``Unknown directive type "youtube"`` error.
+    """
+    from sphinx.errors import ConfigError  # noqa: PLC0415
+
+    if getattr(config, "ai_learn_media", False):
+        return
+    catalog = getattr(app, "_ai_learn_catalog", None)
+    if not isinstance(catalog, dict):
+        return  # upstream changed its private state; the build still fails loudly later
+    offenders = sorted(
+        subject["id"]
+        for subject in catalog.get("subjects", ())
+        if subject.get("kind") == "video" and (subject.get("media") or {}).get("youtube_id")
+    )
+    if offenders:
+        raise ConfigError(
+            f"{len(offenders)} video record(s) embed YouTube media but ai_learn_media is false "
+            f"({', '.join(offenders[:5])}{', ...' if len(offenders) > 5 else ''}). "
+            "Set [ai_learn] media = true in site.toml and vendor the media members "
+            "(see README: 'Profiles'), or remove the media.youtube_id fields."
+        )
+
+
+def _check_vendored_tree(app, config) -> None:
+    """Warn (an error under ``-W``) when vendored files differ from the lock."""
+    from sphinx.util import logging  # noqa: PLC0415
+
+    if config.learn_site_stack_source != "vendored" or not config.learn_site_repo_root:
+        return
+    problems = vendored_tree_problems(Path(config.learn_site_repo_root))
+    if problems:
+        logging.getLogger(__name__).warning(
+            "vendored _sphinx_ext differs from sphinx-ext.lock.json (%d problem(s), first: %s); "
+            "never edit vendor/ by hand -- run `python tools/sphinx_ext_vendor.py sync`, or set "
+            "SPHINX_EXT_SOURCE to a checkout to develop upstream code",
+            len(problems),
+            problems[0],
+            type="learn_site",
+            subtype="vendored_tree",
+        )
+
+
+def _distribution_version(name: str) -> str | None:
+    """Return an installed distribution's version, or ``None``."""
+    from importlib import metadata  # noqa: PLC0415
+
+    try:
+        return metadata.version(name)
+    except metadata.PackageNotFoundError:
+        return None
+
+
+def build_manifest(app) -> dict[str, object]:
+    """
+    Describe what produced a build, for audits and bug reports.
+
+    Parameters
+    ----------
+    app : sphinx.application.Sphinx
+        The finished application.
+
+    Returns
+    -------
+    dict
+        Template, stack, lock, content revision, theme, extensions and tool
+        versions. Contains no paths, environment variables or secrets.
+    """
+    lock = {}
+    if app.config.learn_site_stack_source == "vendored" and app.config.learn_site_repo_root:
+        try:
+            lock_path = Path(app.config.learn_site_repo_root) / "sphinx-ext.lock.json"
+            lock = json.loads(lock_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            lock = {}
+    catalog = getattr(app, "_ai_learn_catalog", None) or {}
+    return {
+        "schema": "learn-site.build-manifest.v1",
+        "template_version": TEMPLATE_VERSION,
+        "stack": {
+            "source": app.config.learn_site_stack_source,
+            "locked_commit": (lock.get("source") or {}).get("commit"),
+            "locked_tree_digest": lock.get("tree_digest"),
+        },
+        "content_revision": catalog.get("revision"),
+        "builder": app.builder.name,
+        "theme": app.config.html_theme,
+        # Third-party and local extensions; Sphinx's built-in modules are noise.
+        "extensions": sorted(name for name in app.extensions if not name.startswith("sphinx.")),
+        "python": platform.python_version(),
+        "versions": {
+            name: _distribution_version(name)
+            for name in (
+                "sphinx",
+                "docutils",
+                "sphinx-design",
+                "pydata-sphinx-theme",
+                "furo",
+                "jinja2",
+            )
+        },
+    }
+
+
+def _write_manifest(app, exception) -> None:
+    """Write ``build-manifest.json`` into HTML output after a successful build."""
+    if exception is not None or app.builder.format != "html" or not app.config.learn_site_manifest:
+        return
+    target = Path(app.outdir) / "build-manifest.json"
+    data = json.dumps(build_manifest(app), indent=2, sort_keys=True) + "\n"
+    target.write_text(data, encoding="utf-8")
+
+
+def setup(app) -> dict[str, object]:
+    """
+    Register the template's preflight checks and build manifest.
+
+    Parameters
+    ----------
+    app : sphinx.application.Sphinx
+        The application.
+
+    Returns
+    -------
+    dict
+        Extension metadata; the extension keeps no environment state.
+    """
+    app.add_config_value("learn_site_manifest", True, "html", types=[bool])
+    # Set by docs/conf.py from the resolved Stack; no rebuild when they change.
+    app.add_config_value("learn_site_stack_source", "vendored", "", types=[str])
+    app.add_config_value("learn_site_repo_root", "", "", types=[str])
+    app.connect("config-inited", _check_vendored_tree, priority=400)
+    app.connect("config-inited", _check_media_content, priority=600)
+    app.connect("build-finished", _write_manifest)
+    return {"version": TEMPLATE_VERSION, "parallel_read_safe": True, "parallel_write_safe": True}

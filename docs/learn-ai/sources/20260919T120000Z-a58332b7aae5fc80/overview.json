@@ -1,0 +1,15 @@
+{
+  "contract": "learn.section.v1",
+  "hide_secondary_sidebar": true,
+  "record_id": "source-sklearn-gaussian-processes",
+  "section": {
+    "body": "Official scikit-learn 1.9 guidance for Gaussian-process regression and classification, kernels, and hyperparameter optimization.",
+    "citations": [],
+    "contributors": [
+      "Anonymous"
+    ],
+    "id": "overview",
+    "links": [],
+    "title": "Overview"
+  }
+}

@@ -1,0 +1,14 @@
+# requirements/docs.txt — everything needed to BUILD the site with the vendored
+# extension stack. This is what Read the Docs installs. scikit-plots is NOT needed.
+#
+# Policy (see DESIGN.md "Dependency policy"):
+# - ranges only, never `==`; every floor is the oldest version CI actually tests
+#   (requirements/constraints-min.txt), every unbounded top is tested by the
+#   scheduled "latest" leg; add an upper cap only with a linked issue.
+# - direct imports are declared even when another package would pull them in.
+sphinx>=7.3          # 7.3 honours the `:no-search:` metadata the extension writes (DESIGN.md F4)
+docutils>=0.20       # imported directly by the extension's directives
+sphinx-design>=0.5   # loaded by _sphinx_ai_learn itself (grids, cards)
+pydata-sphinx-theme>=0.15.4  # default theme; the extension's CSS targets its variables
+jinja2>=3.1.6        # security floor (CVE-2025-27516); renders the extension's templates
+tomli>=1.1; python_version < "3.11"   # reads site.toml / pyproject.toml on Python 3.10

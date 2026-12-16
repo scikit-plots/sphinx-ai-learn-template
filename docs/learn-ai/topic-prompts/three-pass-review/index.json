@@ -1,0 +1,15 @@
+{
+  "author": "scikit-plots",
+  "authors": [
+    "scikit-plots"
+  ],
+  "contract": "learn.topic-prompt.v1",
+  "default_enabled": false,
+  "description": "Study the topic in three increasingly detailed passes: orientation, structure, then evidence-level understanding.",
+  "empty_message": "No one has generated a three-pass review for this topic yet.",
+  "hide_secondary_sidebar": true,
+  "id": "three-pass-review",
+  "instruction": "Review this topic using a three-pass approach.\n\nPass 1 — Orientation: explain the purpose, scope, major concepts, and why the topic matters in a few concise bullets.\nPass 2 — Structure: map the main claims, methods, relationships, disagreements, and source types; identify which parts deserve closer reading.\nPass 3 — Evidence: inspect the important claims in depth, connect them to supporting sources, note assumptions and limitations, and list the questions that remain unresolved.\n\nKeep the three passes clearly separated and avoid pretending that unavailable source detail has been reviewed.",
+  "order": 70,
+  "title": "Three-Pass Review"
+}

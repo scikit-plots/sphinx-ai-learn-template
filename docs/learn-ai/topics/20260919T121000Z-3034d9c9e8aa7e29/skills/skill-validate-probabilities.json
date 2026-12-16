@@ -1,0 +1,12 @@
+{
+  "contract": "learn.section.v1",
+  "hide_secondary_sidebar": true,
+  "record_id": "topic-bayesian-regression",
+  "section": {
+    "body": "",
+    "citations": [],
+    "id": "skill-validate-probabilities",
+    "links": [],
+    "title": "Validate probability outputs before using them for decisions"
+  }
+}

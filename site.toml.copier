@@ -1,0 +1,49 @@
+# site.toml — the one file you edit to make this template your site.
+# (Rendered by Copier from site.toml.copier; edit freely afterwards.)
+#
+# Validated by docs/_ext/learn_site.py: unknown keys and wrong types stop the
+# build with a message, so a typo can never be silently ignored.
+# Environment overrides for one run: SPHINX_EXT_SOURCE, SPHINX_THEME.
+
+schema = 1
+
+[project]
+name = {{ project_name | tojson }}
+author = {{ author | tojson }}
+copyright = {{ (year ~ ", " ~ author) | tojson }}
+language = "en"
+# https:// URL of your repository ("" hides the link).
+repository_url = {{ repository_url | tojson }}
+# Canonical https:// base URL of the published site. Leave "" on Read the
+# Docs: READTHEDOCS_CANONICAL_URL is used automatically.
+base_url = ""
+
+[theme]
+# pydata_sphinx_theme (default, what the extension's CSS targets) | furo | alabaster
+name = {{ theme | tojson }}
+
+[ai_learn]
+# Directory under docs/ that holds the canonical JSON (the only authoring source).
+content_root = "learn-ai"
+# Stable lowercase identifier; browser storage keys are scoped by it.
+site_id = {{ site_id | tojson }}
+# "none": a static catalogue, no AI calls from the page (default, safe).
+# "assistant": enables the in-browser AI studio; needs the assistant profile.
+runtime = "none"
+# true: YouTube/gallery media; needs the media profile (see README "Profiles").
+media = false
+# "pill-overflow" | "classic" — presentation of the explorer search controls.
+explorer_search_variant = "pill-overflow"
+# Optional https://www.youtube.com/... channel URL for a Subscribe button.
+youtube_subscribe_url = ""
+
+[stack]
+# Where the scikit-plots extension code comes from:
+#   "vendored"  — vendor/_sphinx_ext, hash-locked (default; no scikit-plots install)
+#   "installed" — pip-installed scikit-plots-sphinx-ext (+ scikit-plots-skinny)
+#   "/abs/path/to/scikitplot/_externals/_sphinx_ext" — live upstream development
+source = "vendored"
+
+[build]
+# Write build-manifest.json (versions, lock commit, content revision) into the HTML output.
+manifest = true

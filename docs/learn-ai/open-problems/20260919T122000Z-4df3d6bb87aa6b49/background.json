@@ -1,0 +1,15 @@
+{
+  "contract": "learn.section.v1",
+  "hide_secondary_sidebar": true,
+  "record_id": "problem-regression-uncertainty-choice",
+  "section": {
+    "body": "These estimator families express different assumptions: Bayesian linear models retain a linear mean structure with parameter distributions, Gaussian processes define kernel-based distributions over functions, and GLMs specify target distributions and links. Model choice should follow the uncertainty question and data-generating constraints rather than the word “probabilistic” alone.",
+    "citations": [],
+    "contributors": [
+      "Anonymous"
+    ],
+    "id": "background",
+    "links": [],
+    "title": "Background"
+  }
+}

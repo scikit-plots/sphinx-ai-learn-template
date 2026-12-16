@@ -1,0 +1,15 @@
+{
+  "author": "scikit-plots",
+  "authors": [
+    "scikit-plots"
+  ],
+  "contract": "learn.topic-prompt.v1",
+  "default_enabled": false,
+  "description": "Compare the topic's main approach with established alternatives across assumptions, mechanisms, evidence, and trade-offs.",
+  "empty_message": "No one has generated a prior-approach comparison for this topic yet.",
+  "hide_secondary_sidebar": true,
+  "id": "prior-approach-comparison",
+  "instruction": "Compare the main approach or family of approaches in this topic with relevant established alternatives found in the available sources. Use a structured comparison covering goals, assumptions, architecture or mechanism, required data or resources, evaluation evidence, strengths, weaknesses, and failure modes. Identify what is genuinely novel versus an incremental refinement. If the sources do not support a comparison dimension, mark it as unavailable instead of guessing.",
+  "order": 100,
+  "title": "Comparison with Prior Approaches"
+}

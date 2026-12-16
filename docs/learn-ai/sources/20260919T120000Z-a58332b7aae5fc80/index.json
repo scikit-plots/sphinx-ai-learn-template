@@ -1,0 +1,39 @@
+{
+  "add_toctree": false,
+  "contract": "learn.record.v2",
+  "hide_secondary_sidebar": true,
+  "record": {
+    "authors": [
+      "Anonymous"
+    ],
+    "created_at": "2026-09-19T12:00:00Z",
+    "domains": [
+      "machine-learning",
+      "data-science"
+    ],
+    "id": "source-sklearn-gaussian-processes",
+    "kind": "source",
+    "related": [],
+    "summary": "Official scikit-learn 1.9 guidance for Gaussian-process regression and classification, kernels, and hyperparameter optimization.",
+    "title": "scikit-learn: Gaussian Processes",
+    "url": "https://scikit-learn.org/1.9/modules/gaussian_process.html"
+  },
+  "sections": [
+    {
+      "id": "overview",
+      "source": "overview.json"
+    },
+    {
+      "id": "scope",
+      "source": "scope.json"
+    },
+    {
+      "id": "key-points",
+      "source": "key-points.json"
+    },
+    {
+      "id": "related",
+      "source": "related.json"
+    }
+  ]
+}

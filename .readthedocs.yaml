@@ -1,0 +1,21 @@
+# .readthedocs.yaml — Read the Docs build configuration (schema v2).
+#
+# Reproducible by construction: no network inputs during the build, no
+# scikit-plots install. The extension stack is vendored in vendor/ and verified
+# against sphinx-ext.lock.json by CI; RTD installs only the docs requirements.
+version: 2
+
+build:
+  os: ubuntu-24.04          # explicit image; never a moving "latest" alias
+  tools:
+    python: "3.13"          # Sphinx 9.2 requires Python >= 3.13
+
+sphinx:
+  configuration: docs/conf.py
+  fail_on_warning: true     # same gate as CI and `make html`
+
+python:
+  install:
+    - requirements: requirements/docs.txt
+
+formats: []                 # HTML only; add pdf/epub only with a CI job that builds them

@@ -1,0 +1,20 @@
+{
+  "contract": "learn.section.v1",
+  "hide_secondary_sidebar": true,
+  "record_id": "topic-gaussian-processes",
+  "section": {
+    "body": "Gaussian Processes define distributions over functions through kernels, providing probabilistic regression or classification together with predictive uncertainty.",
+    "citations": [
+      {
+        "locator": "1.7. Gaussian Processes",
+        "source_id": "source-sklearn-gaussian-processes"
+      }
+    ],
+    "contributors": [
+      "Anonymous"
+    ],
+    "id": "summary",
+    "links": [],
+    "title": "Summary"
+  }
+}

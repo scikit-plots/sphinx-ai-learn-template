@@ -1,0 +1,6 @@
+# requirements/media.txt — the "media" profile (YouTube players, media galleries).
+# Use together with: [ai_learn] media = true in site.toml, and the media members
+# vendored (pyproject.toml [tool.sphinx-ext-vendor] optional = [...]).
+-r docs.txt
+pyyaml>=6.0          # _sphinx_gallery_grid imports _sphinx_collection._yaml at import time (DESIGN.md F6)
+requests>=2.25       # _sphinxcontrib_youtube imports requests at import time

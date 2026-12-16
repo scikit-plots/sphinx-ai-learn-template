@@ -1,0 +1,14 @@
+# Normalise text files to LF in the repository.
+* text=auto eol=lf
+
+# The vendored stack and its lock are hash-verified byte for byte: never let
+# git rewrite line endings (a Windows CRLF checkout would fail `check`).
+vendor/** -text
+sphinx-ext.lock.json -text
+
+# Canonical JSON is serialised deterministically with LF; keep it exact too.
+docs/learn-ai/**/*.json -text
+examples/publications/*.json -text
+
+*.png binary
+*.svg -text

@@ -1,2 +1,103 @@
 # sphinx-ai-learn-template
-sphinx-ai-learn-template
+
+A clone-and-run starting point for a source-grounded learning site built with
+the scikit-plots **`_sphinx_ai_learn`** Sphinx extension: topics explained with
+cited evidence, versioned sources, open problems, reusable prompts and skills.
+
+**You do not install scikit-plots.** The five extension modules the site needs
+(about 1 MB, 111 files) are vendored in `vendor/_sphinx_ext` and verified
+byte for byte against `sphinx-ext.lock.json`, which pins the upstream commit.
+
+```bash
+git clone https://github.com/scikit-plots/sphinx-ai-learn-template my-site && cd my-site
+python -m venv .venv && . .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements/docs.txt
+python -m sphinx -b html -W --keep-going docs docs/_build/html
+```
+
+Open `docs/_build/html/index.html`. That strict build is the same one CI and
+Read the Docs run.
+
+## Pick your path
+
+| You are… | Do this | Read |
+|---|---|---|
+| **New to Sphinx** | the four commands above, then `make live` for live preview on http://127.0.0.1:8000 | `docs/guide/quickstart.rst` |
+| **Writing content** | `python tools/learn_content.py new topic --title "..."` → edit → `make html` | `docs/guide/authoring.rst` |
+| **Starting your own site** | GitHub **Use this template**, or `copier copy gh:scikit-plots/sphinx-ai-learn-template my-site`, then edit `site.toml` | `docs/guide/customizing.rst` |
+| **Maintaining / extending** | `nox -l`; `tools/sphinx_ext_vendor.py plan|sync|check`; profiles; CI | `DESIGN.md` |
+
+## What is where
+
+```
+site.toml                 the ONE file you edit: name, theme, site id, runtime, media, stack source
+docs/learn-ai/**.json     canonical content (the only authoring source; RST is generated)
+docs/conf.py              thin Sphinx config, every value from site.toml
+docs/_ext/learn_site.py   site.toml schema, stack resolution, preflight checks, build manifest
+vendor/_sphinx_ext/       vendored upstream code — never edit by hand
+sphinx-ext.lock.json      upstream commit + SHA-256 of every vendored file
+tools/sphinx_ext_vendor.py  scan / plan / sync / check / fetch the vendored closure
+tools/learn_content.py    validate / materialize --check / new / cite / apply / clean
+examples/publications/    the two reviewed publications that created the seed content
+requirements/             version ranges; constraints-min.txt = the tested floors
+noxfile.py, Makefile      every command, for every OS
+.github/workflows/        CI (min/latest/OS/theme matrix, lock gate, Copier gate), weekly re-vendor PR
+copier.yml, site.toml.copier  optional generator + `copier update` for derived sites
+```
+
+## Everyday commands
+
+| Goal | Command |
+|---|---|
+| Strict build | `make html` · `nox -s docs` |
+| Live preview | `make live` · `nox -s live` |
+| Validate content | `python tools/learn_content.py validate` |
+| Prove deterministic output | `python tools/learn_content.py materialize --check` |
+| New record | `python tools/learn_content.py new topic --title "..." --summary "..."` |
+| Cite a source | `python tools/learn_content.py cite --record ID --section summary --source ID --locator "..."` |
+| Apply a reviewed publication | `python tools/learn_content.py apply file.json [--dry-run]` |
+| Verify vendored code | `python tools/sphinx_ext_vendor.py check` |
+| Update vendored code | `python tools/sphinx_ext_vendor.py sync --upgrade` |
+| Everything CI checks | `make check` · `nox` |
+
+## Profiles: small to large
+
+| Profile | Vendored | Enable | Extra requirements |
+|---|---|---|---|
+| **minimal** (default) | `_sphinx_ai_learn`, `_sphinx_collection`, 3 modules — ~1 MB | nothing | `requirements/docs.txt` |
+| **media** | + `_sphinx_gallery_grid`, `_sphinxcontrib_youtube`, `_sphinx_youtube_core` | `media = true` | `requirements/media.txt` |
+| **assistant** | + `_sphinx_ai_assistant` (~13 MB) | `runtime = "assistant"` | see upstream docs |
+
+Change the `optional` / `exclude-conditional` lists in `pyproject.toml`, then
+`python tools/sphinx_ext_vendor.py sync`. The tool computes the closure itself
+and refuses to run while any upstream conditional dependency is undeclared.
+
+## Where the extension code comes from
+
+| `[stack] source` / `SPHINX_EXT_SOURCE` | Use it when |
+|---|---|
+| `vendored` (default) | always, unless you have a reason not to: offline, pinned, minimal |
+| `installed` | you prefer packages: `pip install scikit-plots-skinny scikit-plots-sphinx-ext` (nightly index: `https://pypi.anaconda.org/scikit-plots-wheels-staging-nightly/simple`) plus `requirements/docs.txt` |
+| `/abs/path/to/scikitplot/_externals/_sphinx_ext` | you are developing the extension itself |
+
+## Supported versions (tested, not assumed)
+
+| | Oldest (CI `tests-min`) | Newest (CI `tests`) |
+|---|---|---|
+| Python | 3.10 | 3.13 |
+| Sphinx | 7.3.7 | 9.2.0 |
+| docutils | 0.20.1 | 0.23.1 |
+| sphinx-design | 0.5.0 | 0.8.0 |
+| pydata-sphinx-theme | 0.15.4 | 0.25.0 |
+
+Themes: PyData (default), Furo, Alabaster, all strict-built in CI.
+
+## Troubleshooting
+
+Every misconfiguration stops the build with the fix in the message; the full
+table is in `docs/guide/troubleshooting.rst`.
+
+## License
+
+BSD-3-Clause (`LICENSE`). Vendored code and seed content come from scikit-plots
+under BSD-3-Clause; see `THIRD_PARTY_NOTICES.md`.

@@ -1,0 +1,15 @@
+{
+  "author": "scikit-plots",
+  "authors": [
+    "scikit-plots"
+  ],
+  "contract": "learn.topic-prompt.v1",
+  "default_enabled": true,
+  "description": "Create an alphabetical, context-aware glossary of the advanced terms needed to understand the topic.",
+  "empty_message": "No one has generated a glossary for this topic yet.",
+  "hide_secondary_sidebar": true,
+  "id": "glossary",
+  "instruction": "Create an alphabetical glossary of advanced, domain-specific, or potentially ambiguous terms needed to understand this topic.\n\nFor each term, provide the term in bold followed by a concise definition, then one sentence explaining how the term is used in this topic's context. Include only terms that materially improve comprehension. Do not add a preface or conclusion, and do not invent quotations or source wording.",
+  "order": 40,
+  "title": "Glossary"
+}

@@ -1,0 +1,3 @@
+# requirements/themes.txt — optional themes covered by the CI theme matrix.
+# alabaster ships with Sphinx. Select a theme in site.toml or with SPHINX_THEME.
+furo>=2024.8.6

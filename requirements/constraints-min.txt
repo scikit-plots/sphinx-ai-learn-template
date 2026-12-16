@@ -1,0 +1,15 @@
+# requirements/constraints-min.txt — the OLDEST versions CI tests.
+#
+# This is a test fixture, not a dependency declaration: the requirement files
+# above stay ranges. CI installs `-r requirements/dev.txt -c this-file` on the
+# oldest supported Python (3.10) to prove every declared floor really works.
+# Raising a floor = edit docs.txt AND this file in the same commit.
+sphinx==7.3.7
+docutils==0.20.1
+sphinx-design==0.5.0
+pydata-sphinx-theme==0.15.4
+jinja2==3.1.6
+furo==2024.8.6
+pyyaml==6.0.1
+requests==2.31.0
+pytest==7.4.4

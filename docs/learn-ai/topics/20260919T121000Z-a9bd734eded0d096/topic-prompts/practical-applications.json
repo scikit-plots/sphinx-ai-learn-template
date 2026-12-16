@@ -1,0 +1,20 @@
+{
+  "contract": "learn.section.v1",
+  "hide_secondary_sidebar": true,
+  "record_id": "topic-gaussian-processes",
+  "section": {
+    "body": "Use Gaussian-process models when uncertainty and flexible smooth function modeling matter and dataset size is moderate. Treat kernel design and hyperparameter optimization as core modeling decisions, and account for computational growth with sample size.",
+    "citations": [
+      {
+        "locator": "1.7. Gaussian Processes",
+        "source_id": "source-sklearn-gaussian-processes"
+      }
+    ],
+    "contributors": [
+      "Anonymous"
+    ],
+    "id": "practical-applications",
+    "links": [],
+    "title": "Practical Applications"
+  }
+}

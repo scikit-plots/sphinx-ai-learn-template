@@ -1,0 +1,13 @@
+# Dependabot updates the SHA pins of GitHub Actions only.
+# Python dependencies are ranges (requirements/*.txt): new releases are tested
+# by the weekly "latest" CI run instead of churning pins, and the floors in
+# requirements/constraints-min.txt change only by deliberate decision.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

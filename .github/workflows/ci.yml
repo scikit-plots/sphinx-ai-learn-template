@@ -1,0 +1,131 @@
+# .github/workflows/ci.yml — every gate a change must pass.
+#
+# Actions are pinned by commit SHA (tags can move). Jobs get read-only tokens
+# and no secrets: conf.py and extensions execute code during a docs build.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 4 * * 1"   # weekly: newest dependency releases + external links
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  FORCE_COLOR: "1"
+
+jobs:
+  vendor:
+    name: Vendored stack == lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Verify every vendored byte against sphinx-ext.lock.json
+        run: python tools/sphinx_ext_vendor.py check
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install nox
+      - run: nox -s lint
+
+  tests:
+    name: tests (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "min: py3.10 + dependency floors", os: ubuntu-latest, python: "3.10", session: tests-min }
+          - { name: "py3.11", os: ubuntu-latest, python: "3.11", session: tests }
+          - { name: "py3.12", os: ubuntu-latest, python: "3.12", session: tests }
+          - { name: "latest: py3.13", os: ubuntu-latest, python: "3.13", session: tests }
+          - { name: "windows py3.13", os: windows-latest, python: "3.13", session: tests }
+          - { name: "macos py3.13", os: macos-latest, python: "3.13", session: tests }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install nox
+      - run: nox -s ${{ matrix.session }} --force-python ${{ matrix.python }}
+
+  docs:
+    name: docs (strict, every theme)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install nox
+      - run: nox -s content docs-themes
+      - name: Upload the built site and its manifest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-html
+          path: docs/_build/theme-pydata_sphinx_theme/html
+          retention-days: 7
+
+  template:
+    name: Copier render == committed defaults
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install "copier>=9.4,<10" -r requirements/docs.txt
+      - name: Render with default answers (no tasks, so no --trust)
+        run: copier copy --defaults --vcs-ref HEAD . "$RUNNER_TEMP/site"
+      - name: The rendered site.toml must equal the committed one
+        run: diff -u site.toml "$RUNNER_TEMP/site/site.toml"
+      - name: The rendered project builds strictly on its own
+        run: python -m sphinx -b html -W --keep-going "$RUNNER_TEMP/site/docs" "$RUNNER_TEMP/site-html"
+
+  linkcheck:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true   # third-party sites fail transiently; report, don't block
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install nox
+      - run: nox -s linkcheck

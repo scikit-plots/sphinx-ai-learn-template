@@ -1,0 +1,12 @@
+{
+  "contract": "learn.section.v1",
+  "hide_secondary_sidebar": true,
+  "record_id": "topic-gaussian-processes",
+  "section": {
+    "body": "",
+    "citations": [],
+    "id": "skill-trace-model-choice",
+    "links": [],
+    "title": "Trace a model choice from requirements to evidence"
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "add_toctree": false,
+  "contract": "learn.record.v2",
+  "hide_secondary_sidebar": true,
+  "record": {
+    "authors": [
+      "Anonymous"
+    ],
+    "created_at": "2026-09-19T12:10:00Z",
+    "domains": [
+      "machine-learning",
+      "data-science"
+    ],
+    "id": "topic-bayesian-regression",
+    "kind": "topic",
+    "related": [],
+    "summary": "Bayesian linear regression places probability distributions over model parameters so estimation can express parameter uncertainty instead of returning only a single coefficient vector.",
+    "title": "Bayesian Regression"
+  },
+  "sections": [
+    {
+      "id": "topic",
+      "source": "topic.json"
+    },
+    {
+      "id": "summary",
+      "source": "summary.json"
+    },
+    {
+      "id": "video",
+      "source": "video.json"
+    },
+    {
+      "id": "audio",
+      "source": "audio.json"
+    },
+    {
+      "id": "document",
+      "source": "document.json"
+    },
+    {
+      "id": "whiteboard",
+      "source": "whiteboard.json"
+    },
+    {
+      "id": "topic-prompts",
+      "source": "topic-prompts/index.json"
+    },
+    {
+      "id": "eli14",
+      "source": "topic-prompts/eli14.json"
+    },
+    {
+      "id": "knowledge-gaps",
+      "source": "topic-prompts/knowledge-gaps.json"
+    },
+    {
+      "id": "practical-applications",
+      "source": "topic-prompts/practical-applications.json"
+    },
+    {
+      "id": "glossary",
+      "source": "topic-prompts/glossary.json"
+    },
+    {
+      "id": "conceptual-simplification",
+      "source": "topic-prompts/conceptual-simplification.json"
+    },
+    {
+      "id": "future-research",
+      "source": "topic-prompts/future-research.json"
+    },
+    {
+      "id": "three-pass-review",
+      "source": "topic-prompts/three-pass-review.json"
+    },
+    {
+      "id": "feynman-explanation",
+      "source": "topic-prompts/feynman-explanation.json"
+    },
+    {
+      "id": "cross-domain-applications",
+      "source": "topic-prompts/cross-domain-applications.json"
+    },
+    {
+      "id": "prior-approach-comparison",
+      "source": "topic-prompts/prior-approach-comparison.json"
+    },
+    {
+      "id": "strengths-limitations",
+      "source": "topic-prompts/strengths-limitations.json"
+    },
+    {
+      "id": "evaluation-metrics",
+      "source": "topic-prompts/evaluation-metrics.json"
+    },
+    {
+      "id": "assumptions-evidence",
+      "source": "topic-prompts/assumptions-evidence.json"
+    },
+    {
+      "id": "skills",
+      "source": "skills/index.json"
+    },
+    {
+      "id": "skill-check-reference",
+      "source": "skills/skill-check-reference.json"
+    },
+    {
+      "id": "skill-audit-evaluation",
+      "source": "skills/skill-audit-evaluation.json"
+    },
+    {
+      "id": "skill-compare-model-assumptions",
+      "source": "skills/skill-compare-model-assumptions.json"
+    },
+    {
+      "id": "skill-validate-probabilities",
+      "source": "skills/skill-validate-probabilities.json"
+    },
+    {
+      "id": "skill-trace-model-choice",
+      "source": "skills/skill-trace-model-choice.json"
+    },
+    {
+      "id": "open-problems",
+      "source": "open-problems.json"
+    },
+    {
+      "id": "continue-learning",
+      "source": "continue-learning.json"
+    },
+    {
+      "id": "tweets",
+      "source": "tweets.json"
+    },
+    {
+      "id": "hackernews",
+      "source": "hackernews.json"
+    }
+  ]
+}

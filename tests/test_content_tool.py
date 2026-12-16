@@ -1,0 +1,165 @@
+# tests/test_content_tool.py
+#
+# SPDX-License-Identifier: BSD-3-Clause
+"""tools/learn_content.py: validation, determinism, idempotent authoring, replay."""
+
+from __future__ import annotations
+
+import json
+import shutil
+from pathlib import Path
+
+from conftest import REPO, run_tool
+
+CONTENT = Path("docs") / "learn-ai"
+RECORD_DIRS = ("topics", "sources", "open-problems", "videos", "whiteboards", "audios", "documents")
+
+
+def tool(site: Path, *args: str):
+    return run_tool(site, "tools/learn_content.py", *args)
+
+
+def json_tree(root: Path) -> dict[str, bytes]:
+    return {p.relative_to(root).as_posix(): p.read_bytes() for p in sorted(root.rglob("*.json"))}
+
+
+def test_committed_content_validates():
+    result = tool(REPO, "validate", "--json")
+    assert result.returncode == 0, result.stderr
+    summary = json.loads(result.stdout)
+    assert summary["subjects"] == {"problem": 1, "skill": 5, "source": 2, "topic": 2}
+    assert summary["topic_prompts"] == 13
+
+
+def test_materialization_is_deterministic_in_a_clean_room():
+    result = tool(REPO, "materialize", "--check")
+    assert result.returncode == 0, result.stderr
+    assert "a second run changed nothing" in result.stdout
+
+
+def test_seed_is_reproducible_by_replaying_its_publications(repo_copy):
+    """AC8: structure + examples/publications/*.json == the committed content."""
+    content = repo_copy / CONTENT
+    expected = json_tree(content)
+    for name in RECORD_DIRS:  # remove every record, keep pages and definitions
+        for record in (content / name).glob("2*T*Z-*"):
+            shutil.rmtree(record)
+    for publication in sorted((repo_copy / "examples" / "publications").glob("*.json")):
+        result = tool(repo_copy, "apply", str(publication.relative_to(repo_copy)))
+        assert result.returncode == 0, result.stderr
+    assert json_tree(content) == expected
+
+
+def test_new_record_is_idempotent_by_id(repo_copy):
+    args = (
+        "new",
+        "topic",
+        "--title",
+        "Cross-validation",
+        "--summary",
+        "Estimate generalization.",
+        "--domain",
+        "machine-learning",
+        "--created-at",
+        "2026-12-15T00:00:00Z",
+    )
+    first = tool(repo_copy, *args)
+    assert first.returncode == 0, first.stderr
+    assert "record id: topic-cross-validation" in first.stdout
+    snapshot = json_tree(repo_copy / CONTENT)
+    second = tool(repo_copy, *args)
+    assert second.returncode == 0 and "unchanged" in second.stdout
+    assert json_tree(repo_copy / CONTENT) == snapshot
+    clash = tool(
+        repo_copy, "new", "topic", "--id", "topic-cross-validation", "--title", "Other title"
+    )
+    assert clash.returncode == 1 and "already exists" in clash.stderr
+    assert tool(repo_copy, "validate").returncode == 0
+
+
+def test_new_source_requires_url_and_metadata_review(repo_copy):
+    no_url = tool(repo_copy, "new", "source", "--title", "Some docs")
+    assert no_url.returncode == 1 and "--url" in no_url.stderr
+    unreviewed = tool(
+        repo_copy, "new", "source", "--title", "Some docs", "--url", "https://example.org/docs"
+    )
+    assert unreviewed.returncode == 1 and "--metadata-reviewed" in unreviewed.stderr
+    ok = tool(
+        repo_copy,
+        "new",
+        "source",
+        "--title",
+        "Some docs",
+        "--url",
+        "https://example.org/docs",
+        "--metadata-reviewed",
+        "--created-at",
+        "2026-12-15T00:00:00Z",
+    )
+    assert ok.returncode == 0, ok.stderr
+
+
+def test_cite_is_idempotent(repo_copy):
+    args = (
+        "cite",
+        "--record",
+        "topic-gaussian-processes",
+        "--section",
+        "summary",
+        "--source",
+        "source-sklearn-gaussian-processes",
+        "--locator",
+        "1.7. Gaussian Processes",
+    )
+    result = tool(repo_copy, *args)
+    assert result.returncode == 0 and "unchanged" in result.stdout  # already cited in the seed
+    new = tool(
+        repo_copy,
+        "cite",
+        "--record",
+        "topic-bayesian-regression",
+        "--section",
+        "summary",
+        "--source",
+        "source-sklearn-gaussian-processes",
+        "--locator",
+        "1.7.1 Gaussian Process Regression",
+    )
+    assert new.returncode == 0, new.stderr
+    assert "wrote" in new.stdout
+    assert tool(repo_copy, *new.args[2:]).stdout.startswith("unchanged")
+
+
+def test_dry_run_changes_nothing(repo_copy):
+    before = json_tree(repo_copy / CONTENT)
+    result = tool(repo_copy, "new", "problem", "--title", "Open question", "--dry-run")
+    assert result.returncode == 0 and "would write" in result.stdout
+    assert json_tree(repo_copy / CONTENT) == before
+
+
+def test_stale_publication_is_refused_without_writing(repo_copy):
+    before = json_tree(repo_copy / CONTENT)
+    first = repo_copy / "examples" / "publications" / "0001-create-seed-records.json"
+    result = tool(repo_copy, "apply", str(first.relative_to(repo_copy)))  # already applied
+    assert result.returncode == 1 and "base_revision" in result.stderr
+    assert json_tree(repo_copy / CONTENT) == before
+
+
+def test_apply_rejects_unknown_contracts(repo_copy, tmp_path):
+    bogus = tmp_path / "bogus.json"
+    bogus.write_text(json.dumps({"contract": "something.else"}), encoding="utf-8")
+    result = tool(repo_copy, "apply", str(bogus))
+    assert result.returncode == 1 and "unsupported contract" in result.stderr
+
+
+def test_clean_removes_only_generated_rst(repo_copy):
+    content = repo_copy / CONTENT
+    assert tool(repo_copy, "materialize").returncode == 0
+    handwritten = content / "notes.rst"
+    handwritten.write_text("Notes\n=====\n", encoding="utf-8")
+    json_before = json_tree(content)
+    result = tool(repo_copy, "clean")
+    assert result.returncode == 0, result.stderr
+    assert handwritten.exists()
+    assert [p.name for p in content.rglob("*.rst")] == ["notes.rst"]
+    assert json_tree(content) == json_before

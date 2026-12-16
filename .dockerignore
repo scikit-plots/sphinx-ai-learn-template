@@ -1,0 +1,6 @@
+.git
+.venv
+.nox
+.cache
+docs/_build
+**/__pycache__

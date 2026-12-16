@@ -1,0 +1,75 @@
+# pyproject.toml
+#
+# This repository is a documentation *site*, not an installable package, so it
+# has no [project] table: `pip install .` is intentionally not a workflow.
+# Dependencies live in requirements/*.txt (version ranges, never `==`);
+# this file only configures tools.
+
+# ---------------------------------------------------------------------------
+# Vendored Sphinx extension stack (tools/sphinx_ext_vendor.py)
+# ---------------------------------------------------------------------------
+# WHAT is vendored is decided here; WHICH bytes were vendored is recorded in
+# sphinx-ext.lock.json. Edit this table, then run:
+#     python tools/sphinx_ext_vendor.py sync      # or: nox -s vendor -- sync
+[tool.sphinx-ext-vendor]
+upstream = "https://github.com/scikit-plots/scikit-plots.git"
+# A branch, tag or commit. The lock pins the resolved commit; `sync --upgrade`
+# re-resolves a branch such as "main".
+ref = "main"
+subdir = "scikitplot/_externals/_sphinx_ext"
+dest = "vendor/_sphinx_ext"
+lock = "sphinx-ext.lock.json"
+cache = ".cache/sphinx-ext-vendor"
+# Units the site loads directly; their dependency closure is computed.
+entry = ["_sphinx_ai_learn"]
+# Conditional units (only needed for some configurations). Every conditional
+# dependency found upstream must be listed in exactly one of these two lists.
+#   media profile     -> move "_sphinx_gallery_grid" and "_sphinxcontrib_youtube" to `optional`
+#   assistant profile -> move "_sphinx_ai_assistant" to `optional` (large: ~13 MB)
+optional = []
+exclude-conditional = [
+  "_sphinx_ai_assistant",
+  "_sphinx_gallery_grid",
+  "_sphinxcontrib_youtube",
+]
+include-tests = false
+
+# ---------------------------------------------------------------------------
+# Tests
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+minversion = "7.0"
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config", "-p", "no:cacheprovider"]
+markers = [
+  "build: runs a real Sphinx build (slower)",
+  "network: needs network access (skipped unless RUN_NETWORK_TESTS=1)",
+]
+filterwarnings = ["error::DeprecationWarning:tools.*"]
+
+# ---------------------------------------------------------------------------
+# Lint (template-owned code only; vendored code is upstream's)
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = ["vendor", ".cache", "docs/_build", "build"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "D", "PL", "RUF"]
+ignore = [
+  "D105",    # magic methods are self-describing
+  "D107",    # __init__ documented on the class (NumPyDoc convention)
+  "D203",    # numpydoc: no blank line before class docstring
+  "D212",    # numpydoc: summary on the second line is allowed
+  "PLR0913", # explicit keyword-only parameters are preferred over bags
+  "PLR2004", # small literal thresholds are named where they matter
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "D", "PLR2004", "S603", "S607"]
+"docs/conf.py" = ["D100", "E402"]
+"noxfile.py" = ["D", "S603", "S607"]

@@ -1,0 +1,70 @@
+{
+  "base_revision": "tree-6f27816cce748c26",
+  "contract": "learn.publication.v2",
+  "operations": [
+    {
+      "locator": "1.1.10. Bayesian Regression",
+      "op": "attach-source",
+      "section_id": "summary",
+      "section_title": "Summary",
+      "source_id": "source-sklearn-linear-models",
+      "subject_id": "topic-bayesian-regression"
+    },
+    {
+      "locator": "1.1.10. Bayesian Regression",
+      "op": "attach-source",
+      "section_id": "practical-applications",
+      "section_title": "Practical Applications",
+      "source_id": "source-sklearn-linear-models",
+      "subject_id": "topic-bayesian-regression"
+    },
+    {
+      "locator": "1.1.10. Bayesian Regression",
+      "op": "attach-source",
+      "section_id": "glossary",
+      "section_title": "Glossary",
+      "source_id": "source-sklearn-linear-models",
+      "subject_id": "topic-bayesian-regression"
+    },
+    {
+      "locator": "1.1.10. Bayesian Regression",
+      "op": "attach-source",
+      "section_id": "continue-learning",
+      "section_title": "Continue Learning",
+      "source_id": "source-sklearn-linear-models",
+      "subject_id": "topic-bayesian-regression"
+    },
+    {
+      "locator": "1.7. Gaussian Processes",
+      "op": "attach-source",
+      "section_id": "summary",
+      "section_title": "Summary",
+      "source_id": "source-sklearn-gaussian-processes",
+      "subject_id": "topic-gaussian-processes"
+    },
+    {
+      "locator": "1.7. Gaussian Processes",
+      "op": "attach-source",
+      "section_id": "practical-applications",
+      "section_title": "Practical Applications",
+      "source_id": "source-sklearn-gaussian-processes",
+      "subject_id": "topic-gaussian-processes"
+    },
+    {
+      "locator": "1.7. Gaussian Processes",
+      "op": "attach-source",
+      "section_id": "glossary",
+      "section_title": "Glossary",
+      "source_id": "source-sklearn-gaussian-processes",
+      "subject_id": "topic-gaussian-processes"
+    },
+    {
+      "locator": "1.7. Gaussian Processes",
+      "op": "attach-source",
+      "section_id": "continue-learning",
+      "section_title": "Continue Learning",
+      "source_id": "source-sklearn-gaussian-processes",
+      "subject_id": "topic-gaussian-processes"
+    }
+  ]
+}

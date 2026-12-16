@@ -1,0 +1,15 @@
+{
+  "author": "scikit-plots",
+  "authors": [
+    "scikit-plots"
+  ],
+  "contract": "learn.topic-prompt.v1",
+  "default_enabled": true,
+  "description": "Build an accurate, approachable explanation for a curious reader without specialist background.",
+  "empty_message": "No one has generated an Explain it Like I'm 14 explanation for this topic yet.",
+  "hide_secondary_sidebar": true,
+  "id": "eli14",
+  "instruction": "Explain this topic in clear, simple language suitable for a curious 14-year-old. Use the available topic sources as the evidence base and do not invent missing facts.\n\n1. Start with a short overview of what the topic is and why someone should care.\n2. State the main questions, goals, or tensions in everyday language.\n3. Explain the key mechanisms, methods, or ideas step by step; define technical terms and use concrete analogies when they genuinely help.\n4. Summarize the strongest evidence, conclusions, or practical lessons, and distinguish established findings from uncertainty.\n5. End with the important limitations, implications, and one or two useful next questions.\n\nKeep the explanation self-contained, accurate, engaging, and specific to this topic.",
+  "order": 10,
+  "title": "Explain it Like I'm 14"
+}

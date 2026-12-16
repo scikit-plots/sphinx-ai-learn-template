@@ -1,0 +1,15 @@
+{
+  "contract": "learn.section.v1",
+  "hide_secondary_sidebar": true,
+  "record_id": "source-sklearn-linear-models",
+  "section": {
+    "body": "Covers the linear-model family used by the Bayesian Regression topic. Re-check the locator when scikit-learn publishes a new stable release.",
+    "citations": [],
+    "contributors": [
+      "Anonymous"
+    ],
+    "id": "scope",
+    "links": [],
+    "title": "Scope"
+  }
+}
