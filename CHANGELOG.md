@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Vendored stack locked to scikit-plots b928f207. The endpoints and offline guides
+  document the proxy's `compatible` image adapter, including the
+  `PROVIDER_ARTIFACT_IMAGE_ALLOW_PRIVATE` opt-in for local and intranet image servers.
 - `tools/proxy_check.py` (`make proxy-check`): calls the configured AI proxy as a
   reader's browser would and reports the URL, `/health`, each studio's state, whether
   every `models` id is routed, and CORS for `--origin`. Standard library only; no

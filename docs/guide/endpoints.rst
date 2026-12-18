@@ -137,8 +137,12 @@ What each studio needs from the proxy
      - A chat model: a stub, an OpenAI-compatible provider behind
        ``BACKEND_URL`` (for example Nebius), or Hugging Face inference.
    * - Image, whiteboard
-     - An image generator. The stub generator is for tests; real output needs a
-       live image executor configured on the proxy.
+     - An image generator. The stub generator is for tests. For real output, set
+       ``PROVIDER_ARTIFACT_OUTPUT_ADAPTERS`` on the proxy: ``openai`` (OpenAI
+       images) or ``compatible`` (any OpenAI-images-compatible URL you name with
+       ``PROVIDER_ARTIFACT_IMAGE_URL`` and ``PROVIDER_ARTIFACT_IMAGE_MODEL``; the
+       key, if any, is ``PROVIDER_ARTIFACT_IMAGE_TOKEN``, a proxy secret). See
+       "Image output from a compatible endpoint" in the proxy's ``README.md``.
    * - Audio, video
      - Generators configured on the proxy; video has a test mode
        (``VIDEO_GENERATION_MODE=stub``). See the proxy's ``README.md``.
