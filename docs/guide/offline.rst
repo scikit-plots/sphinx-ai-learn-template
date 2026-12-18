@@ -87,6 +87,22 @@ A proxy on the same machine
    "Path 1 — Local / custom backend" in the proxy's ``README.md``). Then list
    the model ids in ``models``.
 
+   Images work the same way: an image server on the same machine or network
+   that answers ``POST .../images/generations`` with base64 images. Because
+   the address is private, the proxy needs an explicit opt-in:
+
+   .. code-block:: bash
+
+      PROVIDER_ARTIFACT_OUTPUT_ADAPTERS=compatible
+      PROVIDER_ARTIFACT_IMAGE_ALLOW_PRIVATE=true
+      PROVIDER_ARTIFACT_IMAGE_URL=http://localhost:8000/v1/images/generations
+      PROVIDER_ARTIFACT_IMAGE_MODEL=<model id>
+
+   With the opt-in, plain ``http`` is accepted for ``localhost``, private
+   addresses and one-word intranet names (``http://imagegen:8000/...``).
+   Public hosts still need ``https``, and link-local addresses (cloud metadata
+   services) are always refused.
+
 The build accepts ``http://`` only for ``localhost`` and ``127.0.0.1``. Every
 other proxy address must be ``https://``.
 
