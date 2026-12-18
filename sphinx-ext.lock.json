@@ -65,13 +65,13 @@
     "_sphinx_ai_learn/_sphinx.py": "sha256:b4c65effa4f5632b592ed9ef96035f6f92ba400f280a83c6c3aba8c8c4283710",
     "_sphinx_ai_learn/_static/ai-learn.css": "sha256:7f67a902876b521d08aef9d43211ca3d9605ac5a163e3db7267817d225d74e6b",
     "_sphinx_ai_learn/_static/ai-learn.js": "sha256:c6bfffa4e800bf688d39fc356c3fa50dde707e07c574f21d08d93a5733cdb839",
-    "_sphinx_ai_learn/_static/audio-generation.js": "sha256:049f59ac7a51e9300b826df474ddb0fc382a9d767022d412574bec681995875c",
-    "_sphinx_ai_learn/_static/document-generation.js": "sha256:eb5daf1209b7c0ee7358cf5f1e0e7f3322595571008fe01fb488075c8f6213e7",
+    "_sphinx_ai_learn/_static/audio-generation.js": "sha256:3b9eec2a47abf803910d843a86e6035e358ff51983d087fc9d9fa7277aaabf38",
+    "_sphinx_ai_learn/_static/document-generation.js": "sha256:15feed8df606553d0c9f381a489f2923f4fce21c6e00891e18cf1ad7f4ce2480",
     "_sphinx_ai_learn/_static/endpoint-runtime.js": "sha256:350edb8398768cca0dcea2eff9d7c07cd6b8981b791743435c35b9ca6d7d1af0",
     "_sphinx_ai_learn/_static/evidence-review.js": "sha256:97a6a0c27aa58d16ebf31d97568253e9f51a5d82d27ad1fc2968ef5afa803194",
     "_sphinx_ai_learn/_static/generation-context.js": "sha256:1c3b7ae7e502bb918945c2d8a9ade98ca7469485164808720a4f77346fcf6212",
     "_sphinx_ai_learn/_static/generation-feedback.js": "sha256:9342ae43d77a5ed2710458c462877bec19ea78b9dbe243472b574e8a8eec8cd8",
-    "_sphinx_ai_learn/_static/generation-ui.js": "sha256:6d36d74cfb60247d7d7404b67bd196bf3123c1c0180ec5c9dcec7e68c3ffc55c",
+    "_sphinx_ai_learn/_static/generation-ui.js": "sha256:16d5f4b101ab6f884c210d7f1655a4e0b647716d551e48a2d1166d09d5cd2b76",
     "_sphinx_ai_learn/_static/lens-selection.js": "sha256:3e84d4c0c9a7da910c5840739e0b6ebdafa6345e8e0835dd9a27b07eb37ad8bf",
     "_sphinx_ai_learn/_static/models-page.js": "sha256:9ff9d10c103c4fd19e6c1ac7758bba29fb581743969cd4069e97094c1133e410",
     "_sphinx_ai_learn/_static/overview-generation.js": "sha256:0c905dba71674a1d37f504068d5cb9c20288e4bd41a706f0918f9ab7dacf7ddd",
@@ -80,8 +80,8 @@
     "_sphinx_ai_learn/_static/text-generation-ui.js": "sha256:4e5b02f8d9c7fc5f4e5ad789162d48e3a08316bd2e91fc9cdd7ae5646ff516d9",
     "_sphinx_ai_learn/_static/topic.css": "sha256:2e306fc0699657cbfd058810c16a0df84254f5078f920e6b44fb7777df7c6c48",
     "_sphinx_ai_learn/_static/topic.js": "sha256:44958cc3c2ffdc182942e83515b9466458928e02e7228da03b7a74367d25e194",
-    "_sphinx_ai_learn/_static/video-generation.js": "sha256:20ed53752fe72eb3b03ded49a16a6e03fed3367c100e1107bf3306724ae28a00",
-    "_sphinx_ai_learn/_static/whiteboard-generation.js": "sha256:47e926f319c54ffe8115c004e0e9c030e9f45d83e4e6c2c6db5f43b10f718f1b",
+    "_sphinx_ai_learn/_static/video-generation.js": "sha256:ba39bccef25b257dd911f57c0983b6d5ab38a02d8fe08d6eed7267de18bf1db8",
+    "_sphinx_ai_learn/_static/whiteboard-generation.js": "sha256:7f0a1372a2c116f5ba8571254fbcfecbf438cead88c760b0859704875354f713",
     "_sphinx_ai_learn/_templates/learn/ai-lens-profile.html": "sha256:427856167b7c5edb9212a4abd5ca800a25388c989058b7d4a797b55e38d8596b",
     "_sphinx_ai_learn/_templates/learn/audio-generation.html": "sha256:1086dd8eae51e3929001a17a3d8046044921019718e8189892f1de51a5d4673c",
     "_sphinx_ai_learn/_templates/learn/audio-player.html": "sha256:138ef6a67514ceff674b87fc454b4ba5efc86722b63fe3e31c739047acca23cf",
@@ -213,12 +213,12 @@
   },
   "schema": "sphinx-ext-vendor.lock.v1",
   "source": {
-    "commit": "4da7d6e6880bebd202e13569c4db53a13db66dc0",
+    "commit": "8968cc250a42f6ec0fd75474891eede9d00f680c",
     "dirty": false,
     "ref": "main",
     "repository": "https://github.com/scikit-plots/scikit-plots.git",
     "subdir": "scikitplot/_externals/_sphinx_ext"
   },
   "tool_version": "1.0.0",
-  "tree_digest": "sha256:9d3d483754010ca35d90d268ff11053726aa975f24a122fa726e3dd7ab16fe05"
+  "tree_digest": "sha256:3c37b3cbfa560f87823ffbcb3b139bd886f5f9e9cc18a5c4d003c45786c902cb"
 }
