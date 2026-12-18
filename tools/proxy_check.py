@@ -18,6 +18,10 @@ check:
     Every id in ``[endpoint] models`` is routed by the proxy (an exact id, or
     a namespace such as ``owner/*``). With ``stub_models = true``, the proxy
     must list ``stub/...`` models.
+``access``
+    The proxy's billed-access policy, when it publishes one: ``warn`` while
+    real models are in standby (the owner opens a window), with the daily cap
+    and whether scripted calls are refused.
 ``cors``
     With ``--origin``, a browser preflight from that origin is allowed. Use
     the published origin (``https://<project>.readthedocs.io``) or, for local
@@ -175,6 +179,35 @@ def check_catalog(packet: object, endpoint: learn_site.Endpoint) -> list[Row]:
     return rows
 
 
+def check_access(packet: object) -> Row | None:
+    """
+    Report the proxy's billed-access policy (its spend guard), when it has one.
+
+    Returns
+    -------
+    Row or None
+        ``access``: ``pass`` when real models are reachable, ``warn`` in
+        standby (the owner has not opened a window), ``None`` for a proxy that
+        publishes no spend guard.
+    """
+    caps = packet.get("capabilities") if isinstance(packet, Mapping) else None
+    guard = caps.get("spend_guard") if isinstance(caps, Mapping) else None
+    if not isinstance(guard, Mapping):
+        return None
+    access = guard.get("access") if isinstance(guard.get("access"), Mapping) else {}
+    state = str(access.get("state") or "open")
+    cap = guard.get("daily_cap")
+    origin = "Origin required" if guard.get("require_origin") else "scripts allowed"
+    detail = f"{state}; daily cap {cap if cap else 'none'}; {origin}"
+    if state == "standby":
+        return Row(
+            "access",
+            "warn",
+            detail + " (real models paused until the owner opens a window; stub models work)",
+        )
+    return Row("access", "pass", detail)
+
+
 def check_cors(base: str, origin: str, *, timeout: float) -> Row:
     """Send the browser's preflight for a chat request from *origin*."""
     try:
@@ -280,6 +313,9 @@ def run(
     rows.extend(catalog)
     if catalog[0].check == "catalog" and catalog[0].status == "fail":
         return rows  # an old proxy: fix that before checking anything else
+    access = check_access(packet)
+    if access is not None:
+        rows.append(access)
     if origin:
         rows.append(check_cors(endpoint.base, origin, timeout=timeout))
     return rows

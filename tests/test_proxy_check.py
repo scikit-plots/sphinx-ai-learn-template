@@ -225,3 +225,43 @@ def test_cli_exit_status_and_json(proxy, capsys):
     assert {r["check"] for r in rows} >= {"health", "models", "cors"}
     assert proxy_check.main(["--base", base, "--origin", "https://nope.example.org"]) == 1
     assert proxy_check.main(["--site", "/nonexistent/site.toml"]) == 2
+
+
+@pytest.mark.parametrize(
+    ("guard", "status", "fragment"),
+    [
+        (None, None, None),
+        (
+            {
+                "daily_cap": None,
+                "require_origin": True,
+                "access": {"mode": "window", "state": "standby"},
+            },
+            "warn",
+            "standby; daily cap none; Origin required",
+        ),
+        (
+            {
+                "daily_cap": 500,
+                "require_origin": False,
+                "access": {"mode": "window", "state": "active"},
+            },
+            "pass",
+            "active; daily cap 500; scripts allowed",
+        ),
+        ({"daily_cap": None, "require_origin": True}, "pass", "open; daily cap none"),
+    ],
+    ids=["old-proxy", "standby", "active", "no-access-block"],
+)
+def test_access_row_reports_the_spend_guard(proxy, tmp_path, guard, status, fragment):
+    base, handler = proxy
+    packet = json.loads(json.dumps(CATALOG))
+    if guard is not None:
+        packet["capabilities"]["spend_guard"] = guard
+    handler.health = (200, {}, json.dumps(packet).encode())
+    rows = {r.check: r for r in proxy_check.run(_site(tmp_path), base=base)}
+    if status is None:
+        assert "access" not in rows
+    else:
+        assert rows["access"].status == status
+        assert fragment in rows["access"].detail
