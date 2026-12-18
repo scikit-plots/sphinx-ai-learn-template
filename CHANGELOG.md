@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `tools/proxy_check.py` reports the proxy's billed-access policy (row `access`:
+  standby, daily cap, Origin rule). The guides document the owner window
+  (`PROXY_ADMIN_TOKEN`, `PAID_ACCESS_MODE`), the daily cap and cheap-model lists, with
+  the matching troubleshooting rows.
 - `AI_LEARN_RUNTIME` overrides `[ai_learn] runtime` for one build (validated like the
   file), so a Read the Docs project turns the AI on with two variables and no file edit;
   `site.toml` keeps `runtime = "none"` for every clone.

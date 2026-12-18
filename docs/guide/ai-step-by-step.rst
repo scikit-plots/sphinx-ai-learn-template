@@ -202,11 +202,47 @@ Part 5: real AI answers with Nebius
         - ``nebius``
       * - ``BACKEND_MODEL_CATALOG``
         - ``live``
-3. The Space restarts by itself. After a minute, open
+      * - ``ALLOWED_MODELS``
+        - optional: the model ids you allow, comma separated. Pick a few cheap
+          ones from the Nebius model catalog; leave it out to allow every
+          model your account lists.
+      * - ``PAID_REQUESTS_PER_DAY``
+        - optional: most real-model requests per day for the whole Space,
+          for example ``300``. Past it readers get a polite "budget used up"
+          message and test models keep working.
+
+3. **Real models start paused.** Your Space is public and its code is public,
+   so by default it refuses every request that would cost you money until you
+   switch it on for a while. Add one more **secret**:
+
+   .. list-table::
+      :header-rows: 1
+      :widths: 35 65
+
+      * - Name
+        - Value
+      * - ``PROXY_ADMIN_TOKEN``
+        - a long random password only you know (at least 32 characters, many
+          different ones). A password manager can generate one.
+
+   Then switch real models on for, say, 60 minutes (``0`` switches them off at
+   once). This is the one command in this guide; any computer with ``curl``
+   works, or ask someone who has one:
+
+   .. code-block:: bash
+
+      curl -X POST https://<your-proxy>.hf.space/admin/paid-access \
+        -H "Authorization: Bearer <your PROXY_ADMIN_TOKEN>" \
+        -H "Content-Type: application/json" -d '{"minutes": 60}'
+
+   To keep real models always on instead, set the variable
+   ``PAID_ACCESS_MODE`` to ``open``, and then do set ``PAID_REQUESTS_PER_DAY``:
+   it is what limits your bill.
+4. The Space restarts by itself. After a minute, open
    ``<your proxy address>/health`` again: the text section should say
    ``"state": "live"`` and list Nebius model names.
-4. Rebuild your site on Read the Docs (**Builds**, **Build version**) and open
-   **Available models** again: ``text`` now shows ``live``.
+5. Rebuild your site on Read the Docs (**Builds**, **Build version**) and open
+   **Models and endpoints on this site** again: ``text`` now shows ``live``.
 
 Nebius has no image generation, so the image and whiteboard studios keep
 showing ``test``. :doc:`endpoints` explains how to add an image service.
@@ -231,6 +267,15 @@ If something does not work
      - ``AI_PROXY_BASE`` is set but ``AI_LEARN_RUNTIME`` is not (often: only one
        of the two is exposed to pull-request builds). Set both, with the same
        setting.
+   * - Studios say real models are **paused by the site owner**
+     - Expected: the Space is in standby. Open a window (Part 5, step 3) or
+       set ``PAID_ACCESS_MODE=open`` with a daily cap.
+   * - Studios say the **daily budget is used up**
+     - ``PAID_REQUESTS_PER_DAY`` was reached; it resets within 24 hours. Test
+       (``stub/...``) models keep working.
+   * - Your own command gets **429 locked**
+     - Someone sent many wrong passwords. Restart the Space from its
+       **Settings**; that clears the lock.
    * - The build fails with ``must be an https:// URL``
      - Check ``AI_PROXY_BASE``: it starts with ``https://`` and has nothing
        after ``.hf.space``.

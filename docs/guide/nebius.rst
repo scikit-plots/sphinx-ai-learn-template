@@ -47,6 +47,15 @@ For users: connect a site in five steps
       BACKEND_MODEL_CATALOG=live
       ALLOWED_ORIGINS=https://<project>.readthedocs.io
       ALLOWED_ORIGINS_MODE=replace
+      # Cost and abuse (the Space's code is public)
+      PROXY_ADMIN_TOKEN=<long random secret>   # Secret: opens real models for N minutes
+      PAID_REQUESTS_PER_DAY=300                 # optional hard cap for the whole Space
+      ALLOWED_MODELS=<cheap ids>                # optional: only these models
+
+   Real models start **paused** (standby): open them for N minutes with
+   ``POST /admin/paid-access {"minutes": N}`` and the ``PROXY_ADMIN_TOKEN``
+   bearer, or set ``PAID_ACCESS_MODE=open`` together with a daily cap. Stub
+   models always work. :doc:`ai-step-by-step` shows the exact command.
 
    ``BACKEND_URL`` is the **chat route**, not the API base: the proxy posts to
    it exactly. ``BACKEND_MODEL_CATALOG=live`` makes the proxy accept the models

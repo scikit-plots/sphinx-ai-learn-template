@@ -67,6 +67,23 @@ The env var alone is never enough: it only says where requests go. Run
 ``python tools/proxy_check.py --origin <site origin>`` to see whether the
 proxy will answer your site.
 
+Paying for models safely
+------------------------
+
+A proxy whose source is public is probed for free model access. The
+scikit-plots proxy therefore starts with real (billed) models **paused**:
+
+* ``PAID_ACCESS_MODE=window`` (default): standby until the owner opens a window
+  of N minutes with the ``PROXY_ADMIN_TOKEN`` secret; it closes by itself.
+  ``open`` keeps real models always on.
+* ``PAID_REQUESTS_PER_DAY``: one daily cap for the whole deployment.
+* ``PAID_REQUESTS_REQUIRE_ORIGIN`` (default on): scripts with no browser
+  origin are refused.
+* ``ALLOWED_MODELS``: only the models you choose.
+
+Stub models are never paused or counted, so the site's test path always works.
+``python tools/proxy_check.py`` shows the policy in force (row ``access``).
+
 Two independent choices
 -----------------------
 
