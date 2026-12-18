@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Endpoints guide: the Nebius recipe now sets `BACKEND_URL` to the chat route
+  (`.../v1/chat/completions`); the proxy posts to that exact URL, so the API base it
+  named before failed every request. A test checks every documented `BACKEND_URL`.
 - A "Models and endpoints" guide page (`docs/guide/models.rst`, the upstream
   `ai-learn-models` directive): this site's runtime, proxy, models and stub setting
   from `site.toml`, plus the proxy's live generation catalog in the browser. The
