@@ -110,6 +110,8 @@ Read the Docs plus a Hugging Face Space plus Nebius (text)
       chat panel too). List the same ids in ``models``, or leave it empty to
       offer what the proxy advertises.
 
+   :doc:`nebius` walks through this recipe in detail, with the live model list.
+
    Nebius Token Factory serves text models through an OpenAI-compatible API,
    which the chat, text and document studios use. It does not serve images:
    its text-to-image models were retired in April 2026. The image and
