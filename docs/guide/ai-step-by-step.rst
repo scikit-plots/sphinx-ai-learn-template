@@ -136,6 +136,21 @@ Part 3: connect the site to the proxy
           ``https://alex-my-course-ai.hf.space``
 
    Both are public values, so you may let pull-request builds see them.
+
+   .. important::
+
+      Set **both** variables, and give both the same pull-request setting
+      (*Public* / *Expose to pull requests* on, or off, for both). The build
+      stops with an error when ``AI_LEARN_RUNTIME`` is ``endpoint`` but
+      ``AI_PROXY_BASE`` is missing, and also when ``AI_PROXY_BASE`` is set but
+      the runtime is still ``none``. That is on purpose: a site that would
+      silently ship without its AI is caught before publishing. With neither
+      variable set, the site builds without AI.
+
+      For this template itself the page is
+      https://app.readthedocs.org/dashboard/sphinx-ai-learn-template/environmentvariables/
+      with ``AI_LEARN_RUNTIME = endpoint`` and
+      ``AI_PROXY_BASE = https://scikit-plots-ai.hf.space``.
 3. Open **Builds** and click **Build version**. Wait until it is green.
 
 You did not edit any file: ``site.toml`` keeps ``runtime = "none"``, and the
@@ -207,7 +222,15 @@ If something does not work
      - What to do
    * - The Read the Docs build fails with
        ``needs the AI proxy's public URL``
-     - ``AI_LEARN_RUNTIME`` is set but ``AI_PROXY_BASE`` is missing or empty.
+     - ``AI_LEARN_RUNTIME`` is set but ``AI_PROXY_BASE`` is missing or empty
+       (or hidden from pull-request builds). Add it on the project's
+       **Settings**, **Environment variables** page.
+   * - The build fails with ``AI_LEARN_RUNTIME must be one of``
+     - Use exactly ``none``, ``endpoint`` or ``assistant``, in lower case.
+   * - The build fails with ``an AI endpoint is set`` ``... runtime = 'none'``
+     - ``AI_PROXY_BASE`` is set but ``AI_LEARN_RUNTIME`` is not (often: only one
+       of the two is exposed to pull-request builds). Set both, with the same
+       setting.
    * - The build fails with ``must be an https:// URL``
      - Check ``AI_PROXY_BASE``: it starts with ``https://`` and has nothing
        after ``.hf.space``.
