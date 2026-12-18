@@ -48,13 +48,14 @@ Typical session::
 from __future__ import annotations
 
 import argparse
+import contextlib
 import importlib
 import json
 import os
 import shutil
 import sys
 import tempfile
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
@@ -450,6 +451,38 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+@contextlib.contextmanager
+def resolved_tempdir() -> Iterator[Path]:
+    """
+    Run with :mod:`tempfile` creating directories under the *resolved* temp root.
+
+    Yields
+    ------
+    pathlib.Path
+        The resolved temp root in use until the block exits.
+
+    Notes
+    -----
+    **User note.** On macOS the default temp directory lives under ``/var``,
+    which is a symlink to ``/private/var``. The extension refuses a content
+    root with a symlinked ancestor, and both ``materialize --check`` and every
+    publication (``new``, ``cite``, ``apply``) validate a staged copy under the
+    temp directory, so without this every such command failed there.
+
+    **Developer note.** Setting :data:`tempfile.tempdir` also covers the
+    extension's own staging (``_publication._validate_projected_tree``), which
+    this template cannot edit. The previous value is restored on exit, so the
+    change never outlives one command.
+    """
+    previous = tempfile.tempdir
+    root = Path(tempfile.gettempdir()).resolve()
+    tempfile.tempdir = str(root)
+    try:
+        yield root
+    finally:
+        tempfile.tempdir = previous
+
+
 def main(argv: Iterable[str] | None = None) -> int:
     """
     Run the command line.
@@ -469,7 +502,8 @@ def main(argv: Iterable[str] | None = None) -> int:
         site = learn_site.load_site_config(Path(args.site))
         up = Upstream(site)
         root = _content_root(site, args.root)
-        return args.func(up, root, args)
+        with resolved_tempdir():
+            return args.func(up, root, args)
     except (ContentError, learn_site.SiteConfigError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return EXIT_ERROR

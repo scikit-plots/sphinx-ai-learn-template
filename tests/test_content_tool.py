@@ -9,6 +9,7 @@ import json
 import shutil
 from pathlib import Path
 
+import pytest
 from conftest import REPO, run_tool
 
 CONTENT = Path("docs") / "learn-ai"
@@ -163,3 +164,28 @@ def test_clean_removes_only_generated_rst(repo_copy):
     assert handwritten.exists()
     assert [p.name for p in content.rglob("*.rst")] == ["notes.rst"]
     assert json_tree(content) == json_before
+
+
+def test_commands_work_when_the_temp_dir_is_reached_through_a_symlink(repo_copy, tmp_path):
+    """
+    macOS keeps TMPDIR under ``/var``, a symlink to ``/private/var``.
+
+    The extension refuses a content root with a symlinked ancestor, and the clean
+    room and every publication stage a copy under the temp dir, so the tool must
+    use the resolved temp root. This reproduces the macOS layout on any platform.
+    """
+    real = tmp_path / "real-tmp"
+    real.mkdir()
+    link = tmp_path / "link-tmp"
+    try:
+        link.symlink_to(real, target_is_directory=True)
+    except OSError:
+        pytest.skip("this platform cannot create a directory symlink here")
+    env = {"TMPDIR": str(link), "TEMP": str(link), "TMP": str(link)}
+    checked = run_tool(repo_copy, "tools/learn_content.py", "materialize", "--check", env=env)
+    assert checked.returncode == 0, checked.stderr
+    planned = run_tool(
+        repo_copy, "tools/learn_content.py", "new", "problem", "--title", "Q", "--dry-run", env=env
+    )
+    assert planned.returncode == 0 and "would write" in planned.stdout, planned.stderr
+    assert list(real.iterdir()) == []  # every staging directory was removed again

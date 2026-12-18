@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `tools/learn_content.py` works on macOS: `materialize --check`, `new`, `cite` and
+  `apply` stage a copy under the temp directory, which macOS keeps below the `/var`
+  symlink, and the extension refuses a symlinked ancestor. The tool now stages under
+  the resolved temp root (DESIGN.md F12).
 - The assistant profile vendors and builds as documented: `requirements/assistant.txt`
   (`beautifulsoup4>=4.9`, `markdownify>=1.0`, floors tested on Python 3.10), and
   `_sphinx_feedback` (reached only from the assistant's deployable proxy) is listed in
