@@ -58,6 +58,13 @@ learn_site_stack_source = STACK.source
 learn_site_repo_root = str(REPO)
 learn_site_manifest = SITE.manifest
 
+# -- AI endpoint --------------------------------------------------------------
+# Only public values: the base URL of the AI proxy and model ids. Provider keys
+# are secrets of the proxy deployment and never pass through this build
+# (docs/guide/endpoints.rst). Nothing here applies while runtime = "none".
+if SITE.runtime == "assistant":
+    globals().update(learn_site.assistant_settings(SITE.endpoint))
+
 # -- Sources ------------------------------------------------------------------
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", "**/README.md"]
 templates_path = ["_templates"]  # project overrides win over the extension's

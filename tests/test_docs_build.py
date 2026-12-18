@@ -180,12 +180,11 @@ def test_media_profile_vendors_and_builds_youtube_records(repo_copy, tmp_path):
     )
 
 
-@pytest.mark.network
-def test_assistant_profile_vendors_and_builds_its_markdown(repo_copy, tmp_path):
-    """Switch to the assistant profile, re-vendor the locked commit, build strictly."""
+def use_assistant_profile(site: Path) -> None:
+    """Vendor the assistant profile at the locked commit and turn its runtime on."""
     if any(importlib.util.find_spec(name) is None for name in ("bs4", "markdownify")):
         pytest.skip("assistant profile needs requirements/assistant.txt")
-    pyproject = repo_copy / "pyproject.toml"
+    pyproject = site / "pyproject.toml"
     text = pyproject.read_text(encoding="utf-8")
     minimal = (
         "optional = []\n"
@@ -200,10 +199,51 @@ def test_assistant_profile_vendors_and_builds_its_markdown(repo_copy, tmp_path):
     )
     assert minimal in text
     pyproject.write_text(text.replace(minimal, assistant), encoding="utf-8")
-    synced = run_tool(repo_copy, "tools/sphinx_ext_vendor.py", "sync")
+    synced = run_tool(site, "tools/sphinx_ext_vendor.py", "sync")
     assert synced.returncode == 0, synced.stderr
-    set_site_option(repo_copy, 'runtime = "none"', 'runtime = "assistant"')
+    set_site_option(site, 'runtime = "none"', 'runtime = "assistant"')
+
+
+@pytest.mark.network
+def test_assistant_profile_vendors_and_builds_its_markdown(repo_copy, tmp_path):
+    """Switch to the assistant profile, re-vendor the locked commit, build strictly."""
+    use_assistant_profile(repo_copy)
     result = sphinx_build(repo_copy, tmp_path)
     assert result.returncode == 0, result.stdout + result.stderr
     html = tmp_path / "html"
     assert (html / "index.md").is_file() and (html / "llms.txt").is_file()
+
+
+@pytest.mark.network
+def test_build_time_proxy_reaches_the_pages_and_keys_reach_nothing(repo_copy, tmp_path):
+    """
+    ``AI_PROXY_BASE`` points every assistant page at the proxy.
+
+    Provider credentials present in the build environment (as on a careless
+    Read the Docs or CI setup) appear in no output file of any type.
+    """
+    use_assistant_profile(repo_copy)
+    secrets = {
+        name: f"SENTINEL-{index}"
+        for index, name in enumerate(
+            ("NEBIUS_API_KEY", "BACKEND_AUTH_TOKEN", "HF_TOKEN", "OPENAI_API_KEY")
+        )
+    }
+    env = {"AI_PROXY_BASE": "https://me-proxy.hf.space/", **secrets}
+    result = sphinx_build(repo_copy, tmp_path, env=env)
+    assert result.returncode == 0, result.stdout + result.stderr
+    html = tmp_path / "html"
+    chat = "https://me-proxy.hf.space/v1/chat/completions"
+    topic = next((html / "learn-ai" / "topics").glob("*/index.html"))
+    for page in (html / "index.html", topic):
+        text = page.read_text(encoding="utf-8")
+        # With no listed models the build leaves the stub entries to the
+        # browser, which adds them for panelApiUrl when panelStubModels is on
+        # (DESIGN.md F11); both values must therefore be on every page.
+        assert f'"panelApiUrl":"{chat}"' in text and '"panelStubModels":true' in text, page
+    leaked = [
+        path.relative_to(html)
+        for path in html.rglob("*")
+        if path.is_file() and b"SENTINEL-" in path.read_bytes()
+    ]
+    assert leaked == []

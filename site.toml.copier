@@ -3,7 +3,7 @@
 #
 # Validated by docs/_ext/learn_site.py: unknown keys and wrong types stop the
 # build with a message, so a typo can never be silently ignored.
-# Environment overrides for one run: SPHINX_EXT_SOURCE, SPHINX_THEME.
+# Environment overrides for one run: SPHINX_EXT_SOURCE, SPHINX_THEME, AI_PROXY_BASE.
 
 schema = 1
 
@@ -36,6 +36,19 @@ media = false
 explorer_search_variant = "pill-overflow"
 # Optional https://www.youtube.com/... channel URL for a Subscribe button.
 youtube_subscribe_url = ""
+
+[endpoint]
+# Where the pages' AI requests go: the public base URL of YOUR AI proxy (an HF
+# Space or any host running the scikit-plots proxy). Needs runtime = "assistant".
+# Provider keys (Nebius, OpenAI, Hugging Face) are secrets of the proxy, never of
+# this file or the build: anything the build reads can end up in the HTML.
+# "" = no endpoint. Override for one build: AI_PROXY_BASE (e.g. on Read the Docs).
+# See docs/guide/endpoints.rst.
+base = ""
+# Model ids the proxy routes (its ALLOWED_MODELS), e.g. Nebius Token Factory ids.
+models = []
+# Offer the proxy's stub models: no provider call, no key; for trying the UI.
+stub_models = true
 
 [stack]
 # Where the scikit-plots extension code comes from:

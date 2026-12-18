@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `[endpoint]` in `site.toml` (`base`, `models`, `stub_models`) points the assistant
+  runtime at your AI proxy; `AI_PROXY_BASE` overrides `base` for one build. Only the
+  public URL enters the build: credential-named settings, credential- or query-bearing
+  URLs, and an endpoint with `runtime = "none"` stop the build. New guide:
+  `docs/guide/endpoints.rst` (stub models, Read the Docs + Space + Nebius, local work).
 - `tools/learn_content.py` works on macOS: `materialize --check`, `new`, `cite` and
   `apply` stage a copy under the temp directory, which macOS keeps below the `/var`
   symlink, and the extension refuses a symlinked ancestor. The tool now stages under

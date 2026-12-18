@@ -6,8 +6,9 @@ Customizing and upgrading
 
 Project name, author, theme, content root, site ID, runtime and media all
 live in ``site.toml``. Unknown keys and wrong types stop the build with a
-message naming the key, so a typo is never silently ignored. Two environment
-variables override it for one run: ``SPHINX_THEME`` and ``SPHINX_EXT_SOURCE``.
+message naming the key, so a typo is never silently ignored. Three environment
+variables override it for one run: ``SPHINX_THEME``, ``SPHINX_EXT_SOURCE`` and
+``AI_PROXY_BASE`` (the AI proxy's public URL, see :doc:`endpoints`).
 
 Profiles: from a static catalogue to the full studio
 ----------------------------------------------------
