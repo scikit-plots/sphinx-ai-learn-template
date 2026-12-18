@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `runtime = "endpoint"`: the AI studios talk to your proxy without the assistant
+  panel and with nothing extra to vendor or install; `[endpoint]` maps onto the
+  extension's `ai_learn_endpoint`. The vendored stack moves to scikit-plots
+  `366677d9` (endpoint runtime, publication staging fix). A stack without the
+  runtime stops the build with `sync --upgrade` in the message.
 - `[endpoint]` in `site.toml` (`base`, `models`, `stub_models`) points the assistant
   runtime at your AI proxy; `AI_PROXY_BASE` overrides `base` for one build. Only the
   public URL enters the build: credential-named settings, credential- or query-bearing

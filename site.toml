@@ -28,7 +28,10 @@ content_root = "learn-ai"
 # Stable lowercase identifier; browser storage keys are scoped by it.
 site_id = "learn-hub"
 # "none": a static catalogue, no AI calls from the page (default, safe).
-# "assistant": enables the in-browser AI studio; needs the assistant profile.
+# "endpoint": the in-browser AI studios talk to your proxy ([endpoint] below);
+#   nothing extra to vendor or install.
+# "assistant": the studios plus the AI Assistant chat panel; needs the
+#   assistant profile.
 runtime = "none"
 # true: YouTube/gallery media; needs the media profile (see README "Profiles").
 media = false
@@ -39,7 +42,8 @@ youtube_subscribe_url = ""
 
 [endpoint]
 # Where the pages' AI requests go: the public base URL of YOUR AI proxy (an HF
-# Space or any host running the scikit-plots proxy). Needs runtime = "assistant".
+# Space or any host running the scikit-plots proxy). Needs runtime = "endpoint"
+# or "assistant".
 # Provider keys (Nebius, OpenAI, Hugging Face) are secrets of the proxy, never of
 # this file or the build: anything the build reads can end up in the HTML.
 # "" = no endpoint. Override for one build: AI_PROXY_BASE (e.g. on Read the Docs).

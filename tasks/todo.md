@@ -1,5 +1,23 @@
 # Active Tasks
 
+## Task: the AI studios without the assistant panel (runtime = "endpoint")
+
+### Context
+- Upstream scikit-plots #1187 added `ai_learn_runtime = "endpoint"`; this wires the
+  template's `[endpoint]` onto it, so a template site generates through its own proxy
+  with no 13 MB assistant profile.
+
+### Implementation Steps
+- [x] `sync --upgrade` to 366677d9 (lock check: 113 files)
+- [x] `_RUNTIMES` + "endpoint"; base required; runtime-none message names both runtimes
+- [x] `learn_endpoint_settings`; conf.py maps it; `check_members` refuses a stack without
+      `_sphinx_ai_learn/_endpoint.py`
+- [x] Docs: site.toml, endpoints guide (recipes use "endpoint"), README, customizing,
+      DESIGN, CHANGELOG
+
+### Acceptance Criteria
+- [x] 5 new tests fail on main and pass here; suite 108 passed (symlinked TMPDIR, network)
+
 ## Task: a site can name its AI proxy, and no key ever enters the build
 
 ### Context

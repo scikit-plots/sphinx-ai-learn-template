@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 from pathlib import Path
 
 import learn_site
@@ -312,3 +313,63 @@ def test_assistant_settings_point_every_model_at_the_proxy(tmp_path):
     assert settings["ai_assistant_endpoint_profiles"]["site"]["base"] == "https://me-proxy.hf.space"
     assert all(key.startswith("ai_assistant_") for key in settings)
     assert "SECRET" not in repr(settings)
+
+
+# ---------------------------------------------------------------------------
+# runtime = "endpoint": the Learn studios use the proxy, no assistant panel
+# ---------------------------------------------------------------------------
+
+ENDPOINT_RUNTIME = MINIMAL + "[ai_learn]\nruntime = 'endpoint'\n"
+
+
+def test_the_endpoint_runtime_needs_a_proxy(tmp_path):
+    path = write(tmp_path, ENDPOINT_RUNTIME)
+    with pytest.raises(
+        learn_site.SiteConfigError, match=r"runtime = 'endpoint' needs the AI proxy"
+    ):
+        learn_site.load_site_config(path, environ={})
+    site = learn_site.load_site_config(
+        path, environ={learn_site.ENDPOINT_ENV: "https://p.example.org"}
+    )
+    assert (site.runtime, site.endpoint.base, site.endpoint.source) == (
+        "endpoint",
+        "https://p.example.org",
+        "AI_PROXY_BASE",
+    )
+
+
+def test_the_static_runtime_points_at_both_runtimes_that_use_a_proxy(tmp_path):
+    path = write(tmp_path, MINIMAL + "[endpoint]\nbase = 'https://p.example.org'\n")
+    with pytest.raises(learn_site.SiteConfigError, match=r"runtime = 'endpoint'.*or\s+'assistant'"):
+        learn_site.load_site_config(path, environ={})
+
+
+def test_learn_endpoint_settings_map_the_table_one_to_one(tmp_path):
+    path = write(
+        tmp_path,
+        ENDPOINT_RUNTIME
+        + "[endpoint]\nbase = 'https://me-proxy.hf.space/'\n"
+        + "models = ['org/a', 'org/b']\nstub_models = false\n",
+    )
+    environ = {"NEBIUS_API_KEY": "SECRET"}
+    settings = learn_site.learn_endpoint_settings(
+        learn_site.load_site_config(path, environ=environ).endpoint
+    )
+    assert settings == {
+        "ai_learn_endpoint": {
+            "base": "https://me-proxy.hf.space",
+            "models": ["org/a", "org/b"],
+            "stub_models": False,
+        }
+    }
+
+
+def test_the_endpoint_runtime_needs_a_stack_that_has_it(tmp_path):
+    stack = learn_site.resolve_stack(REPO, "vendored")
+    learn_site.check_members(stack, media=False, runtime="endpoint")
+    old = tmp_path / "_sphinx_ext"
+    (old / "_sphinx_ai_learn").mkdir(parents=True)
+    older = dataclasses.replace(stack, directory=old)
+    with pytest.raises(learn_site.SiteConfigError, match=r"sync --upgrade"):
+        learn_site.check_members(older, media=False, runtime="endpoint")
+    learn_site.check_members(older, media=False, runtime="none")
