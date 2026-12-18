@@ -146,5 +146,14 @@ What each studio needs from the proxy
 The proxy's ``/health`` route reports what it can do. Check it after a
 deployment, before you point a site at it.
 
+.. code-block:: bash
+
+   python tools/proxy_check.py --origin https://<project>.readthedocs.io
+
+It calls the proxy the way a reader's browser will and prints one row per
+check: the URL passes the build's rules, ``/health`` answers, each studio's
+state and preferred backend, every id in ``models`` is routed, and the origin
+is allowed (CORS). It exits 1 when a check fails, and needs no key.
+
 :doc:`models` shows this site's configuration and, in the browser, the
 proxy's live catalog (the ``ai-learn-models`` directive; put it on any page).
