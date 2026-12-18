@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The endpoints guide says what each setup needs (no AI, Read the Docs with an existing
+  proxy, your own proxy, studios plus chat panel); the Nebius guide checks the proxy with
+  `tools/proxy_check.py` before the site and lists what to do when a check fails.
 - Vendored stack locked to scikit-plots b928f207. The endpoints and offline guides
   document the proxy's `compatible` image adapter, including the
   `PROVIDER_ARTIFACT_IMAGE_ALLOW_PRIVATE` opt-in for local and intranet image servers.
