@@ -14,12 +14,15 @@ Sphinx is imported lazily inside the Sphinx-facing functions.
 
 Notes
 -----
-**User notes.** Edit ``site.toml``, not this file. Two environment variables
+**User notes.** Edit ``site.toml``, not this file. Three environment variables
 override it for one run:
 
 - ``SPHINX_EXT_SOURCE`` -- ``vendored`` (default), ``installed`` or the
   absolute path of a ``_sphinx_ext`` directory (live upstream development);
-- ``SPHINX_THEME`` -- one of :data:`THEMES` (used by the CI theme matrix).
+- ``SPHINX_THEME`` -- one of :data:`THEMES` (used by the CI theme matrix);
+- ``AI_PROXY_BASE`` -- the public base URL of the AI proxy (``[endpoint]
+  base``), for example set in Read the Docs. It is written into the HTML, so
+  it is never a secret; provider keys stay on the proxy.
 
 **Developer notes.** Every check fails closed with a message that names the
 file to edit or the command to run. The three stack sources are mutually
@@ -46,16 +49,20 @@ import os
 import platform
 import re
 import sys
+import urllib.parse
 from collections.abc import Mapping
 from pathlib import Path
 
 __all__ = [
+    "ENDPOINT_ENV",
     "REQUIRED_STACK_API",
     "STACK_ROOTS",
     "THEMES",
+    "Endpoint",
     "SiteConfig",
     "SiteConfigError",
     "Stack",
+    "assistant_settings",
     "enabled_profiles",
     "load_site_config",
     "parse_stack_source",
@@ -103,7 +110,24 @@ FEATURE_REQUIREMENTS = {
     # without these it warns, so a strict (-W) build fails (DESIGN.md F10).
     "assistant": (("beautifulsoup4", "bs4"), ("markdownify", "markdownify")),
 }
+#: Environment variable that overrides ``[endpoint] base`` for one build (the
+#: name the scikit-plots sites use). Its value ends up in the HTML.
+ENDPOINT_ENV = "AI_PROXY_BASE"
+#: Chat route every scikit-plots proxy serves below its base URL.
+CHAT_ROUTE = "/v1/chat/completions"
+#: Most model ids one site lists; every entry is serialised into every page.
+MAX_ENDPOINT_MODELS = 32
 _ID_RE = re.compile(r"[a-z][a-z0-9_-]{0,63}")
+#: Provider model ids as proxies route them (``owner/name``, ``name:tag``).
+_MODEL_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}")
+#: Hosts where plain ``http://`` is acceptable: a proxy on the author's machine.
+_LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+#: Words that mark a setting name as a credential. Matched against the parts of
+#: an unknown key split on ``_``/``-``, so ``api_key`` matches and ``keywords``
+#: does not.
+_CREDENTIAL_WORDS = frozenset(
+    {"key", "apikey", "token", "secret", "password", "credential", "credentials", "bearer"}
+)
 _SEARCH_VARIANTS = ("pill-overflow", "classic")
 _RUNTIMES = ("none", "assistant")
 
@@ -144,6 +168,8 @@ class SiteConfig:
         ``vendored``, ``installed`` or an absolute ``_sphinx_ext`` path.
     manifest : bool
         Write ``build-manifest.json`` into the HTML output.
+    endpoint : Endpoint
+        Where the pages' AI requests go; public values only.
     """
 
     path: Path
@@ -162,6 +188,37 @@ class SiteConfig:
     youtube_subscribe_url: str
     stack_source: str
     manifest: bool
+    endpoint: Endpoint
+
+
+@dataclasses.dataclass(frozen=True)
+class Endpoint:
+    """
+    The AI proxy a site's pages talk to; every value is public.
+
+    Parameters
+    ----------
+    base : str
+        Base URL of the proxy without a trailing slash, or ``""`` for none.
+    models : tuple of str
+        Provider model ids the proxy routes (its ``ALLOWED_MODELS``).
+    stub_models : bool
+        Offer the proxy's built-in stub models (no provider call, no key).
+    source : str
+        Where ``base`` came from: ``"site.toml"``, :data:`ENDPOINT_ENV`, or
+        ``""`` when there is no endpoint.
+
+    Notes
+    -----
+    **User note.** Provider keys (Nebius, OpenAI, Hugging Face) are secrets of
+    the proxy deployment, never of the site: anything a docs build reads can be
+    written into the published HTML.
+    """
+
+    base: str
+    models: tuple[str, ...]
+    stub_models: bool
+    source: str
 
 
 def _load_toml(path: Path) -> dict:
@@ -190,9 +247,21 @@ def _table(data: Mapping, name: str, allowed: set[str]) -> Mapping:
     if not isinstance(table, dict):
         raise SiteConfigError(f"site.toml: [{name}] must be a table")
     unknown = sorted(set(table) - allowed)
+    credentials = [key for key in unknown if _names_a_credential(key)]
+    if credentials:
+        raise SiteConfigError(
+            f"site.toml: [{name}] must not hold credentials ({credentials}): a docs build "
+            "can publish anything it reads. Keep provider keys on the AI proxy as server "
+            "secrets; see docs/guide/endpoints.rst"
+        )
     if unknown:
         raise SiteConfigError(f"site.toml: unknown key(s) in [{name}]: {unknown}")
     return table
+
+
+def _names_a_credential(key: str) -> bool:
+    """Return whether a setting name reads as a credential (``api_key``, ``hf_token``)."""
+    return any(part in _CREDENTIAL_WORDS for part in re.split(r"[_\-]+", str(key).lower()))
 
 
 def _text(table: Mapping, key: str, default: str, *, where: str, limit: int = 200) -> str:
@@ -214,6 +283,189 @@ def _https_or_empty(value: str, where: str) -> str:
     return value
 
 
+def _proxy_base(value: str, where: str) -> str:
+    """
+    Validate and normalise the base URL of an AI proxy.
+
+    Parameters
+    ----------
+    value : str
+        Candidate URL; ``""`` means no endpoint.
+    where : str
+        Name used in messages (a ``site.toml`` key or :data:`ENDPOINT_ENV`).
+
+    Returns
+    -------
+    str
+        ``scheme://host[:port][/path]`` without a trailing slash, or ``""``.
+
+    Raises
+    ------
+    SiteConfigError
+        For anything but ``https://`` (``http://`` only on loopback hosts),
+        credentials, a query or fragment, whitespace, or a ``/v1`` route.
+        Messages never repeat the value: a pasted key must not reach CI logs.
+    """
+    if not value:
+        return ""
+    if len(value) > 2048 or any(ch.isspace() or ord(ch) < 32 for ch in value):
+        raise SiteConfigError(f"{where} is too long or contains whitespace")
+    try:
+        parts = urllib.parse.urlsplit(value)
+        parts.port  # noqa: B018 -- raises ValueError for a malformed port
+    except ValueError:
+        raise SiteConfigError(f"{where} is not a valid URL") from None
+    scheme = parts.scheme.lower()
+    host = (parts.hostname or "").lower()
+    if parts.username is not None or parts.password is not None:
+        raise SiteConfigError(
+            f"{where} must not carry credentials: keep keys on the AI proxy as server secrets"
+        )
+    if parts.query or parts.fragment:
+        raise SiteConfigError(f"{where} must not have a query or fragment")
+    if (
+        not host
+        or scheme not in ("https", "http")
+        or (scheme == "http" and host not in _LOOPBACK_HOSTS)
+    ):
+        raise SiteConfigError(
+            f"{where} must be an https:// URL (http:// only for localhost or 127.0.0.1)"
+        )
+    path = parts.path.rstrip("/")
+    if path == "/v1" or "/v1/" in f"{path}/":
+        raise SiteConfigError(f"{where} must be the proxy's base URL, not a route: drop '/v1/...'")
+    return f"{scheme}://{parts.netloc.lower()}{path}"
+
+
+def _endpoint(table: Mapping, runtime: str, environ: Mapping[str, str]) -> Endpoint:
+    """
+    Build the validated :class:`Endpoint` from ``[endpoint]`` and the environment.
+
+    Parameters
+    ----------
+    table : mapping
+        The ``[endpoint]`` table (unknown keys already rejected).
+    runtime : str
+        The validated ``ai_learn_runtime``.
+    environ : mapping
+        Environment; a non-empty :data:`ENDPOINT_ENV` overrides ``base``.
+
+    Returns
+    -------
+    Endpoint
+
+    Raises
+    ------
+    SiteConfigError
+        On an invalid value, models without a base, or a base with
+        ``runtime = "none"`` (which sends no requests, so the base would be
+        silently unused).
+    """
+    from_env = str(environ.get(ENDPOINT_ENV, "") or "").strip()
+    if from_env:
+        base, source = _proxy_base(from_env, f"environment variable {ENDPOINT_ENV}"), ENDPOINT_ENV
+    else:
+        raw = table.get("base", "")
+        if not isinstance(raw, str):
+            raise SiteConfigError("site.toml: endpoint.base must be a string")
+        base = _proxy_base(raw.strip(), "site.toml: endpoint.base")
+        source = "site.toml" if base else ""
+    raw_models = table.get("models", [])
+    if not isinstance(raw_models, list) or not all(isinstance(m, str) for m in raw_models):
+        raise SiteConfigError("site.toml: endpoint.models must be a list of strings")
+    if len(raw_models) > MAX_ENDPOINT_MODELS:
+        raise SiteConfigError(
+            f"site.toml: endpoint.models lists more than {MAX_ENDPOINT_MODELS} models"
+        )
+    models: list[str] = []
+    panel_ids: set[str] = set()
+    for index, raw_model in enumerate(raw_models):
+        model = raw_model.strip()
+        if not _MODEL_RE.fullmatch(model):
+            raise SiteConfigError(
+                f"site.toml: endpoint.models[{index}] is not a model id "
+                "(letters, digits and . _ : / -)"
+            )
+        if _panel_id(model) in panel_ids:
+            raise SiteConfigError(f"site.toml: endpoint.models[{index}] repeats an earlier model")
+        panel_ids.add(_panel_id(model))
+        models.append(model)
+    stub_models = table.get("stub_models", True)
+    if not isinstance(stub_models, bool):
+        raise SiteConfigError("site.toml: endpoint.stub_models must be true or false")
+    if models and not base:
+        raise SiteConfigError(
+            f"site.toml: endpoint.models need a proxy: set endpoint.base or {ENDPOINT_ENV}"
+        )
+    if base and runtime == "none":
+        raise SiteConfigError(
+            f"an AI endpoint is set (from {source}) but [ai_learn] runtime = 'none' sends "
+            "no requests: set runtime = 'assistant' (the assistant profile), or clear "
+            f"endpoint.base and {ENDPOINT_ENV}"
+        )
+    return Endpoint(base=base, models=tuple(models), stub_models=stub_models, source=source)
+
+
+def _panel_id(model: str) -> str:
+    """Return the assistant's picker id for a model id (``/`` is not allowed there)."""
+    return model.replace("/", "--")
+
+
+def assistant_settings(endpoint: Endpoint) -> dict[str, object]:
+    """
+    Return the ``ai_assistant_*`` options that point the assistant at a proxy.
+
+    Parameters
+    ----------
+    endpoint : Endpoint
+        The validated endpoint of the site.
+
+    Returns
+    -------
+    dict
+        Sphinx options for ``docs/conf.py``. Without a base the panel's API
+        mode stays off; with one, every model (and, if enabled, the proxy's
+        stub models) targets ``<base>/v1/chat/completions``, and the Learn
+        studios derive their media routes from the same base.
+
+    Notes
+    -----
+    **Developer note.** Only public values appear here; the result is
+    serialised into every page. ``provider`` is ``"custom"`` because the
+    proxy, not the browser, decides which provider serves a model.
+
+    Examples
+    --------
+    >>> settings = assistant_settings(
+    ...     Endpoint("https://me-proxy.hf.space", ("org/model-a",), True, "site.toml")
+    ... )
+    >>> settings["ai_assistant_panel_api_url"]
+    'https://me-proxy.hf.space/v1/chat/completions'
+    >>> settings["ai_assistant_panel_api_models"][0]["id"]
+    'org--model-a'
+    """
+    if not endpoint.base:
+        return {"ai_assistant_panel_api_enabled": False, "ai_assistant_panel_stub_models": False}
+    chat = endpoint.base + CHAT_ROUTE
+    return {
+        "ai_assistant_panel_api_enabled": True,
+        "ai_assistant_panel_api_url": chat,
+        "ai_assistant_panel_api_models": [
+            {
+                "id": _panel_id(model),
+                "provider": "custom",
+                "model": model,
+                "endpoint": chat,
+                "label": model,
+            }
+            for model in endpoint.models
+        ],
+        "ai_assistant_panel_stub_models": endpoint.stub_models,
+        "ai_assistant_endpoint_profiles": {"site": {"label": "Site proxy", "base": endpoint.base}},
+        "ai_assistant_endpoint_default_profile": "site",
+    }
+
+
 def load_site_config(path: Path, environ: Mapping[str, str] | None = None) -> SiteConfig:
     r"""
     Read and validate ``site.toml``, applying environment overrides.
@@ -223,8 +475,8 @@ def load_site_config(path: Path, environ: Mapping[str, str] | None = None) -> Si
     path : pathlib.Path
         Location of ``site.toml``.
     environ : mapping, optional
-        Environment used for ``SPHINX_EXT_SOURCE`` and ``SPHINX_THEME``;
-        defaults to :data:`os.environ`.
+        Environment used for ``SPHINX_EXT_SOURCE``, ``SPHINX_THEME`` and
+        :data:`ENDPOINT_ENV`; defaults to :data:`os.environ`.
 
     Returns
     -------
@@ -246,7 +498,9 @@ def load_site_config(path: Path, environ: Mapping[str, str] | None = None) -> Si
     """
     environ = os.environ if environ is None else environ
     data = _load_toml(path)
-    unknown = sorted(set(data) - {"schema", "project", "theme", "ai_learn", "stack", "build"})
+    unknown = sorted(
+        set(data) - {"schema", "project", "theme", "ai_learn", "stack", "build", "endpoint"}
+    )
     if unknown:
         raise SiteConfigError(f"site.toml: unknown top-level key(s): {unknown}")
     if data.get("schema") != SITE_SCHEMA:
@@ -272,6 +526,7 @@ def load_site_config(path: Path, environ: Mapping[str, str] | None = None) -> Si
     )
     stack = _table(data, "stack", {"source"})
     build = _table(data, "build", {"manifest"})
+    endpoint_table = _table(data, "endpoint", {"base", "models", "stub_models"})
 
     name = _text(project, "name", "", where="project", limit=100)
     if not name:
@@ -332,6 +587,7 @@ def load_site_config(path: Path, environ: Mapping[str, str] | None = None) -> Si
         ),
         stack_source=source,
         manifest=manifest,
+        endpoint=_endpoint(endpoint_table, runtime, environ),
     )
 
 

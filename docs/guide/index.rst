@@ -10,4 +10,5 @@ from canonical JSON at build time, so you never edit its RST by hand.
    quickstart
    authoring
    customizing
+   endpoints
    troubleshooting

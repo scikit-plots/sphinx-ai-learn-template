@@ -182,3 +182,133 @@ def test_vendored_tree_problems_is_clean_and_detects_edits(repo_copy):
     target = repo_copy / "vendor" / "_sphinx_ext" / "_search_variant.py"
     target.write_text(target.read_text(encoding="utf-8") + "# edit\n", encoding="utf-8")
     assert learn_site.vendored_tree_problems(repo_copy) == ["modified: _search_variant.py"]
+
+
+# ---------------------------------------------------------------------------
+# [endpoint]: a public proxy URL only; keys stay on the proxy
+# ---------------------------------------------------------------------------
+
+ASSISTANT = MINIMAL + "[ai_learn]\nruntime = 'assistant'\n"
+
+
+def test_committed_site_has_no_endpoint():
+    site = learn_site.load_site_config(REPO / "site.toml", environ={})
+    assert site.endpoint == learn_site.Endpoint(base="", models=(), stub_models=True, source="")
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("https://Me-Proxy.HF.space/", "https://me-proxy.hf.space"),
+        ("https://proxy.example.org/ai/", "https://proxy.example.org/ai"),
+        ("http://127.0.0.1:7860", "http://127.0.0.1:7860"),
+        ("http://localhost:7860/", "http://localhost:7860"),
+        ("http://[::1]:7860", "http://[::1]:7860"),
+    ],
+)
+def test_endpoint_base_is_normalised(tmp_path, value, expected):
+    path = write(tmp_path, ASSISTANT + f"[endpoint]\nbase = '{value}'\n")
+    endpoint = learn_site.load_site_config(path, environ={}).endpoint
+    assert (endpoint.base, endpoint.source) == (expected, "site.toml")
+
+
+@pytest.mark.parametrize(
+    ("endpoint", "message"),
+    [
+        ("base = 'http://proxy.example.org'", "https://"),
+        ("base = 'ftp://proxy.example.org'", "https://"),
+        ("base = 'https://user:SECRET@proxy.example.org'", "must not carry credentials"),
+        ("base = 'https://proxy.example.org/?key=SECRET'", "query or fragment"),
+        ("base = 'https://proxy.example.org/#SECRET'", "query or fragment"),
+        ("base = 'https://proxy.example.org/v1/chat/completions'", "not a route"),
+        ("base = 'https://proxy.example.org/v1'", "not a route"),
+        ("base = 'https://proxy.example.org:99999'", "not a valid URL"),
+        ("base = 'https://proxy example.org'", "whitespace"),
+        ("base = 1", "endpoint.base must be a string"),
+        ("base = 'https://p.example.org'\nmodels = 'org/model'", "list of strings"),
+        ("base = 'https://p.example.org'\nmodels = ['sk proj SECRET']", r"models\[0\] is not"),
+        ("base = 'https://p.example.org'\nmodels = ['org/m', 'org--m']", r"models\[1\] repeats"),
+        ("base = 'https://p.example.org'\nstub_models = 'yes'", "stub_models must be"),
+        ("models = ['org/model']", "need a proxy"),
+        ("api_key = 'SECRET'", "must not hold credentials"),
+        ("hf-token = 'SECRET'", "must not hold credentials"),
+        ("basse = 'https://p.example.org'", r"unknown key\(s\) in \[endpoint\]"),
+    ],
+)
+def test_invalid_endpoint_fails_without_echoing_the_value(tmp_path, endpoint, message):
+    path = write(tmp_path, ASSISTANT + f"[endpoint]\n{endpoint}\n")
+    with pytest.raises(learn_site.SiteConfigError, match=message) as caught:
+        learn_site.load_site_config(path, environ={})
+    assert "SECRET" not in str(caught.value)
+
+
+def test_too_many_models_are_refused(tmp_path):
+    models = ", ".join(f"'org/m{i}'" for i in range(learn_site.MAX_ENDPOINT_MODELS + 1))
+    path = write(
+        tmp_path, ASSISTANT + f"[endpoint]\nbase = 'https://p.example.org'\nmodels = [{models}]\n"
+    )
+    with pytest.raises(learn_site.SiteConfigError, match="more than 32 models"):
+        learn_site.load_site_config(path, environ={})
+
+
+def test_credential_check_matches_whole_words_only(tmp_path):
+    path = write(tmp_path, MINIMAL.replace("[project]\n", "[project]\nkeywords = 'x'\n"))
+    with pytest.raises(learn_site.SiteConfigError, match=r"unknown key\(s\) in \[project\]"):
+        learn_site.load_site_config(path, environ={})
+    path = write(tmp_path, MINIMAL.replace("[project]\n", "[project]\nopenai_api_key = 'SECRET'\n"))
+    with pytest.raises(learn_site.SiteConfigError, match="must not hold credentials"):
+        learn_site.load_site_config(path, environ={})
+
+
+def test_environment_overrides_the_endpoint_base(tmp_path):
+    path = write(tmp_path, ASSISTANT + "[endpoint]\nbase = 'https://file.example.org'\n")
+    env = {learn_site.ENDPOINT_ENV: " https://env.example.org/ "}
+    endpoint = learn_site.load_site_config(path, environ=env).endpoint
+    assert (endpoint.base, endpoint.source) == ("https://env.example.org", "AI_PROXY_BASE")
+    blank = learn_site.load_site_config(path, environ={learn_site.ENDPOINT_ENV: "  "}).endpoint
+    assert blank.base == "https://file.example.org"
+    with pytest.raises(learn_site.SiteConfigError, match="environment variable AI_PROXY_BASE"):
+        learn_site.load_site_config(path, environ={learn_site.ENDPOINT_ENV: "http://x.example"})
+
+
+def test_an_endpoint_with_the_static_runtime_is_refused(tmp_path):
+    path = write(tmp_path, MINIMAL)
+    env = {learn_site.ENDPOINT_ENV: "https://env.example.org"}
+    with pytest.raises(learn_site.SiteConfigError, match=r"from AI_PROXY_BASE.*runtime = 'none'"):
+        learn_site.load_site_config(path, environ=env)
+    path = write(tmp_path, MINIMAL + "[endpoint]\nbase = 'https://p.example.org'\n")
+    with pytest.raises(learn_site.SiteConfigError, match=r"from site\.toml"):
+        learn_site.load_site_config(path, environ={})
+
+
+def test_assistant_settings_without_a_proxy_keep_the_api_off():
+    settings = learn_site.assistant_settings(learn_site.Endpoint("", (), True, ""))
+    assert settings == {
+        "ai_assistant_panel_api_enabled": False,
+        "ai_assistant_panel_stub_models": False,
+    }
+
+
+def test_assistant_settings_point_every_model_at_the_proxy(tmp_path):
+    path = write(
+        tmp_path,
+        ASSISTANT
+        + "[endpoint]\nbase = 'https://me-proxy.hf.space'\n"
+        + "models = ['meta-llama/Llama-3.3-70B-Instruct', 'qwen3:8b']\nstub_models = false\n",
+    )
+    environ = {"NEBIUS_API_KEY": "SECRET", "HF_TOKEN": "SECRET"}
+    settings = learn_site.assistant_settings(
+        learn_site.load_site_config(path, environ=environ).endpoint
+    )
+    chat = "https://me-proxy.hf.space/v1/chat/completions"
+    assert settings["ai_assistant_panel_api_url"] == chat
+    assert [
+        (m["id"], m["model"], m["endpoint"]) for m in settings["ai_assistant_panel_api_models"]
+    ] == [
+        ("meta-llama--Llama-3.3-70B-Instruct", "meta-llama/Llama-3.3-70B-Instruct", chat),
+        ("qwen3:8b", "qwen3:8b", chat),
+    ]
+    assert settings["ai_assistant_panel_stub_models"] is False
+    assert settings["ai_assistant_endpoint_profiles"]["site"]["base"] == "https://me-proxy.hf.space"
+    assert all(key.startswith("ai_assistant_") for key in settings)
+    assert "SECRET" not in repr(settings)

@@ -1,0 +1,136 @@
+AI endpoints, models and keys
+=============================
+
+The site is static HTML. With ``runtime = "assistant"`` the readers' browsers
+send AI requests (chat, the Learn studios) to **one proxy that you name** in
+``[endpoint]``. The proxy holds the provider keys and decides which provider
+serves which model.
+
+The one rule: keys live on the proxy
+------------------------------------
+
+A docs build executes ``conf.py`` and can write anything it reads into the
+published HTML, and a browser cannot keep a secret. So a provider key (Nebius,
+OpenAI, Hugging Face) is **never** a ``site.toml`` value, a ``conf.py`` value or
+a build environment variable (Read the Docs or CI). It is a secret of the proxy
+deployment only. The build reads one AI-related value, the proxy's **public**
+base URL.
+
+The build enforces this. It refuses:
+
+* a ``site.toml`` setting whose name reads as a credential (``api_key``,
+  ``hf_token``, ...);
+* a base URL with credentials, a query string or a fragment, or one that is
+  not ``https://`` (``http://`` is allowed for ``localhost`` and ``127.0.0.1``);
+* an endpoint while ``runtime = "none"``, which sends no requests, so the
+  setting would be silently unused.
+
+Its error messages never repeat the rejected value, so a pasted key does not
+end up in CI logs.
+
+Two independent choices
+-----------------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Choice
+     - Options
+   * - What runs in the page (``[ai_learn] runtime``)
+     - ``"none"``: a static catalogue, no requests (default).
+       ``"assistant"``: the AI Assistant panel and the in-browser Learn studios
+       (the assistant profile, see :doc:`customizing`). A Learn-only runtime
+       without the panel is planned upstream; the same ``[endpoint]`` will feed
+       it.
+   * - Where requests go (``[endpoint]``)
+     - No endpoint: the panel's API mode stays off.
+       Your proxy: its stub models (no provider, no key), any OpenAI-compatible
+       text provider behind it, and the media generators configured on it.
+
+The hosting (Read the Docs, GitHub Pages, your own server) only changes where
+you set ``AI_PROXY_BASE``.
+
+``[endpoint]`` in ``site.toml``
+-------------------------------
+
+.. code-block:: toml
+
+   [endpoint]
+   base = "https://<owner>-<space>.hf.space"   # or set AI_PROXY_BASE
+   models = ["<model-id>", "<model-id>"]        # what the proxy routes
+   stub_models = true                           # the proxy's diagnostics
+
+``models`` are the proxy's ``ALLOWED_MODELS``. An empty list shows only the stub
+models, which is the quickest way to try the studios. A non-empty
+``AI_PROXY_BASE`` replaces ``base`` for one build.
+
+Which proxy
+-----------
+
+The assistant profile vendors the matching proxy with the extension, at
+``vendor/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy`` (``Dockerfile`` and
+``README.md`` included). Deploying that copy keeps the browser code and the
+server at the same upstream commit. It runs as a free CPU Docker Space on
+Hugging Face or anywhere a container runs, and listens on port 7860.
+
+The proxy accepts browser requests only from the origins it lists. Its
+built-in list names only the scikit-plots sites, so **your site's origin must
+be added** on your proxy:
+
+.. code-block:: text
+
+   ALLOWED_ORIGINS=https://<project>.readthedocs.io
+   ALLOWED_ORIGINS_MODE=replace
+
+Recipes
+-------
+
+Try the studios with stub models (no provider key)
+   Deploy the proxy with no provider settings (stub models are on by default).
+   Set ``ALLOWED_ORIGINS`` for your site. In ``site.toml``, set
+   ``runtime = "assistant"`` and ``base``, and leave ``models`` empty.
+
+Read the Docs plus a Hugging Face Space plus Nebius (text)
+   1. On the Space, as a **secret**: ``BACKEND_AUTH_TOKEN`` = your Nebius API
+      key.
+   2. As **variables**: ``BACKEND_URL=https://api.tokenfactory.nebius.com/v1``,
+      ``ALLOWED_MODELS`` = the model ids you want (as your Nebius account
+      lists them), plus the two ``ALLOWED_ORIGINS`` settings above.
+   3. In the Read the Docs project settings, under *Environment variables*:
+      ``AI_PROXY_BASE=https://<owner>-<space>.hf.space``. The value is not a
+      secret, so pull-request builds may see it.
+   4. In ``site.toml``: ``runtime = "assistant"`` and the same ids in
+      ``models``.
+
+   Nebius Token Factory serves text models through an OpenAI-compatible API,
+   which the chat, text and document studios use. It does not serve images:
+   its text-to-image models were retired in April 2026. The image and
+   whiteboard studios need an image generator configured on the proxy (see
+   below).
+
+Work on your own machine
+   Run the proxy locally, add ``LOCAL_DEV_ORIGINS=http://127.0.0.1:8000`` to it,
+   and build with ``AI_PROXY_BASE=http://127.0.0.1:7860 make html``.
+
+What each studio needs from the proxy
+-------------------------------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Studio
+     - Proxy capability
+   * - Chat, text, document
+     - A chat model: a stub, an OpenAI-compatible provider behind
+       ``BACKEND_URL`` (for example Nebius), or Hugging Face inference.
+   * - Image, whiteboard
+     - An image generator. The stub generator is for tests; real output needs a
+       live image executor configured on the proxy.
+   * - Audio, video
+     - Generators configured on the proxy; video has a test mode
+       (``VIDEO_GENERATION_MODE=stub``). See the proxy's ``README.md``.
+
+The proxy's ``/health`` route reports what it can do. Check it after a
+deployment, before you point a site at it.

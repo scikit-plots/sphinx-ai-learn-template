@@ -1,5 +1,29 @@
 # Active Tasks
 
+## Task: a site can name its AI proxy, and no key ever enters the build
+
+### Context
+- Goal: point the assistant runtime (and later a Learn-only runtime) at a proxy from
+  `site.toml` or one build variable, for any host (Read the Docs, Pages, local).
+- Rationale: nothing in the template could name an endpoint, so the assistant
+  profile came up with its API mode off, and nothing said where keys belong.
+- Invariant: keys are proxy secrets; the build reads only a public base URL (I11).
+
+### Implementation Steps
+- [x] `Endpoint` + `_endpoint`/`_proxy_base` validation; `AI_PROXY_BASE` override
+- [x] Credential-named keys refused in every table; messages never echo values
+- [x] `assistant_settings` -> `ai_assistant_*` (models, stub models, profile)
+- [x] `docs/guide/endpoints.rst`; README, customizing, DESIGN (I11, F11), CHANGELOG
+- [x] Tests: validation matrix, env override, runtime rule, settings; network test
+      proves the URL reaches the pages and provider keys in the env reach no file
+
+### Acceptance Criteria
+- [x] New site-config tests fail on the previous tree (30 failed) and pass now
+- [x] Strict builds pass with and without the assistant profile
+
+### Results Review - 2026-12-18
+- Found upstream: F11 (stub models skipped at build time for an empty model list).
+
 ## Task: the content tool works when the temp dir is reached through a symlink
 
 ### Context

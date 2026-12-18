@@ -25,6 +25,7 @@ Read the Docs run.
 | **New to Sphinx** | the four commands above, then `make live` for live preview on http://127.0.0.1:8000 | `docs/guide/quickstart.rst` |
 | **Writing content** | `python tools/learn_content.py new topic --title "..."` → edit → `make html` | `docs/guide/authoring.rst` |
 | **Starting your own site** | GitHub **Use this template**, or `copier copy gh:scikit-plots/sphinx-ai-learn-template my-site`, then edit `site.toml` | `docs/guide/customizing.rst` |
+| **Adding AI (chat, studios)** | assistant profile, then `[endpoint]` in `site.toml` pointing at your proxy; keys stay on the proxy | `docs/guide/endpoints.rst` |
 | **Maintaining / extending** | `nox -l`; `tools/sphinx_ext_vendor.py plan|sync|check`; profiles; CI | `DESIGN.md` |
 
 ## What is where
@@ -71,6 +72,16 @@ copier.yml, site.toml.copier  optional generator + `copier update` for derived s
 Change the `optional` / `exclude-conditional` lists in `pyproject.toml`, then
 `python tools/sphinx_ext_vendor.py sync`. The tool computes the closure itself
 and refuses to run while any upstream conditional dependency is undeclared.
+
+## AI endpoint: a public URL here, keys on the proxy
+
+With the assistant profile, readers' browsers talk to **your** AI proxy (the
+vendored `_hf_spaces_proxy`, for example as a Hugging Face Space). `site.toml`
+holds only its public URL; `AI_PROXY_BASE` overrides it per build (e.g. on Read
+the Docs). Provider keys (Nebius, OpenAI, Hugging Face) are proxy secrets: the
+build refuses credential-like settings and credential-bearing URLs. Recipes for
+stub models, Read the Docs + Space + Nebius, and local work:
+`docs/guide/endpoints.rst`.
 
 ## Where the extension code comes from
 

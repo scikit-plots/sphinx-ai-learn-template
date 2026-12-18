@@ -45,6 +45,7 @@ time. No second content format: canonical JSON stays the only authoring source.
 | I8 | Declared dependency floors are tested floors | `constraints-min.txt` CI leg |
 | I9 | Misconfiguration fails before the build with the fix in the message | `site.toml` schema, member, theme, media checks |
 | I10 | Every profile vendors, installs and builds strictly as documented | `requirements/<profile>.txt` == `FEATURE_REQUIREMENTS`, floors pinned in `constraints-min.txt`; a network test per profile re-vendors and builds |
+| I11 | No credential enters the build: `[endpoint]` holds a public proxy URL; credential-named settings, credential- or query-bearing URLs, and an endpoint with `runtime = "none"` are refused, without echoing the value | `learn_site._endpoint`; a network test builds with provider keys in the environment and finds them in no output file |
 
 ### Failure modes and their handling
 
@@ -134,6 +135,10 @@ publication files that a test replays byte for byte.
   embeds, no theme options that make readers' browsers call third parties.
 * `build-manifest.json` holds versions and digests, never paths, environment
   variables or secrets.
+* AI requests go from the reader's browser to a proxy the site owner runs; the
+  provider keys are that proxy's secrets. The build reads one AI value, the
+  proxy's public base URL (`[endpoint] base` / `AI_PROXY_BASE`), so a key in a
+  Read the Docs or CI environment still reaches no page (I11).
 
 ## 6. Scale and performance (measured)
 
@@ -177,6 +182,7 @@ Paths are relative to `scikitplot/_externals/_sphinx_ext/` at commit
 | F8 | Low | The stack-root `conftest.py` imports the outer `scikitplot.logging`, so the standalone `_sphinx_ext` root that the README documents cannot load it | `conftest.py:44` | Guard the import or move the fixture |
 | F9 | Info | Drafts cannot set `related`, and the real catalogue's relation graph is fully connected (every topic reaches 42 of 50 subjects), so no subset of the real tree can be copied without rewriting relations | `_sphinx_ai_learn/_publication.py` (`record_from_draft`) | Consider an `update-relations` publication operation |
 | F10 | Medium | The `ai-assistant` extra declares `markdownify` with no floor, and the assistant profile also needs `_sphinx_feedback` declared: its proxy imports it conditionally. Without `bs4` and `markdownify` the assistant warns (no `page.md`, no `llms.txt`), so `-W` builds fail; 0.x `markdownify` writes different Markdown | `libs/sphinx-ext/pyproject.toml` (`ai-assistant`); `_sphinx_ai_assistant/__init__.py` (`MarkdownConverter` import); `_sphinx_ai_assistant/_hf_spaces_proxy/app.py` (feedback imports) | Declare `markdownify>=1.0`; the template ships `requirements/assistant.txt` and excludes `_sphinx_feedback` |
+| F11 | Low | With `ai_assistant_panel_api_models = []` (the default), the build never adds the stub models although `ai_assistant_panel_stub_models` is on and `ai_assistant_panel_api_url` is set: an empty list is falsy, so the value is re-read as a string (`None`) and the injection skips it. The browser adds them at run time from `panelApiUrl`, so readers still see them | `_sphinx_ai_assistant/__init__.py` (`_panel_models_raw = _cfg_list(...) or _cfg_str(...)`, `_with_stub_models`) | Choose the reader by the value's type, not its truthiness (proposed upstream: scikit-plots PR #1185) |
 | F12 | Medium | `publication_plan` fails on macOS with "content root may not be a symlink": `_validate_projected_tree` stages the proposed tree under `tempfile.TemporaryDirectory()`, whose default root `/var/folders/...` has a symlinked ancestor, and `load_content_tree` refuses any symlinked ancestor. Every `new`, `cite` and `apply` fails there | `_sphinx_ai_learn/_publication.py` (`_validate_projected_tree`); `_sphinx_ai_learn/_materialize.py` (`load_content_tree`) | Stage under `Path(directory).resolve()`. The template sets `tempfile.tempdir` to the resolved root for each command |
 
 ## 9. How I would run this process (capabilities, skills, logic, flow)
@@ -243,5 +249,5 @@ kernel set, `jupyter lite check`) are recorded for the follow-up in §11.
 
 * JupyterLite companion site for notebooks (separate origin, pinned kernel set).
 * Upstream fixes F2–F8; then drop the `design.card_legacy` suppression (F3).
-* An `assistant` profile walkthrough once the runtime's deployment story is
-  documented upstream.
+* A Learn-only runtime (studios without the assistant panel) once upstream ships
+  it; `[endpoint]` already carries everything it needs.
