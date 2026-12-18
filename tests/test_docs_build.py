@@ -277,3 +277,20 @@ def test_endpoint_runtime_builds_from_the_vendored_stack_without_keys(repo_copy,
         if path.is_file() and b"SENTINEL-" in path.read_bytes()
     ]
     assert leaked == []
+
+
+def test_models_page_lists_the_configuration(repo_copy, tmp_path):
+    """The guide's Models page is built from site.toml; with a runtime it adds a live slot."""
+    result = sphinx_build(repo_copy, tmp_path)
+    assert result.returncode == 0, result.stdout + result.stderr
+    page = (tmp_path / "html" / "guide" / "models.html").read_text(encoding="utf-8")
+    assert "learn-models-config" in page and "this site makes no AI requests" in page
+    assert "data-learn-models-live" not in page
+    set_site_option(repo_copy, 'runtime = "none"', 'runtime = "endpoint"')
+    result = sphinx_build(
+        repo_copy, tmp_path / "endpoint", env={"AI_PROXY_BASE": "https://p.example.org"}
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    page = (tmp_path / "endpoint" / "html" / "guide" / "models.html").read_text(encoding="utf-8")
+    assert "the text models the proxy advertises" in page
+    assert 'data-learn-models-live=""' in page and "models-page.js" in page

@@ -249,5 +249,3 @@ kernel set, `jupyter lite check`) are recorded for the follow-up in §11.
 
 * JupyterLite companion site for notebooks (separate origin, pinned kernel set).
 * Upstream fixes F2–F8; then drop the `design.card_legacy` suppression (F3).
-* A models page generated from the proxy's generation catalog (upstream note
-  `models-are-not-documented-on-the-site.md`).

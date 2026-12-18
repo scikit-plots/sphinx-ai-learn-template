@@ -5,21 +5,21 @@
         "file": "_sphinx_ai_learn/_sphinx.py",
         "from": "_sphinx_ai_learn",
         "guard": "runtime == 'assistant'",
-        "line": 531,
+        "line": 534,
         "to": "_sphinx_ai_assistant"
       },
       {
         "file": "_sphinx_ai_learn/_sphinx.py",
         "from": "_sphinx_ai_learn",
         "guard": "media",
-        "line": 522,
+        "line": 525,
         "to": "_sphinx_gallery_grid"
       },
       {
         "file": "_sphinx_ai_learn/_sphinx.py",
         "from": "_sphinx_ai_learn",
         "guard": "media",
-        "line": 523,
+        "line": 526,
         "to": "_sphinxcontrib_youtube"
       }
     ],
@@ -50,18 +50,19 @@
     "_extension_setup.py": "sha256:8d4cbb2a8f41cf54253838b771385efbb5945068dd43aa6c6e33a159e36e340c",
     "_search_variant.py": "sha256:537ae909bf9344b4cdf475947236b1f07518e13c9e5db907a49762b8f3725e8d",
     "_sphinx_ai_learn/PUBLICATION_LIFECYCLE.md": "sha256:48aab3ad795ed52ce65ec20371f11f2efa90dd500b8dfc50f4eb4b93356a90ec",
-    "_sphinx_ai_learn/README.md": "sha256:afdbef292ad0a8d317f77a9bce063d0a63df98a7ee83bcf1a4a18aec54146f7e",
+    "_sphinx_ai_learn/README.md": "sha256:c2fce47e36ce162df1f267d34ddeb89f6be82e6811a1b92d227c4c32de1280ad",
     "_sphinx_ai_learn/__init__.py": "sha256:ef076daa3214a47d4abf3803427fcc23bf9137685f13f0fff211f5a08cffc5d7",
     "_sphinx_ai_learn/_endpoint.py": "sha256:1dc06263a2f4982a54e60738853a2dcffb433e532fcb4460580370592ac9df82",
     "_sphinx_ai_learn/_generation.py": "sha256:246c7b6343f50b97a6090da372c4534306b9008e4964f7690343379404f15443",
     "_sphinx_ai_learn/_materialize.py": "sha256:a4310cf091d8357f3f52b57b1ed54e35bb1bd4b2264f5602974c7c06ff23505e",
-    "_sphinx_ai_learn/_pages.py": "sha256:9c3b9905f01a1b380b0590b121d48b8b6bd1280bb7e39408fbfa15a0b1ba4291",
+    "_sphinx_ai_learn/_models_page.py": "sha256:d16fccf4b487cd0b60ca00fc40be3623debc20f70206ae2c68a38e2c594904e5",
+    "_sphinx_ai_learn/_pages.py": "sha256:ac0e9742c47f13d817dfd0c4ae0f48a139e0235d60620f3fbbcdf63952c0a1f5",
     "_sphinx_ai_learn/_publication.py": "sha256:6c1d2efa4442af5e31883c9fc2be655b84d0e54d771ecefd2fd844e15bd9b06a",
     "_sphinx_ai_learn/_publication_cli.py": "sha256:e074005b63e4e474ebc835a86e0e99ce7b7b543d5a4a2e2b091b309a90198edf",
     "_sphinx_ai_learn/_publication_request_cli.py": "sha256:8216569d463d918e236bc3f99b529be5bdc2f0be3f5ef45c0ffc7cfc67ff84d4",
     "_sphinx_ai_learn/_registry.py": "sha256:28a7b2274096397054c86ead5c49e83370e2498738f0659de4fdcc9eae5272bb",
     "_sphinx_ai_learn/_schema.py": "sha256:25554fad0973f71e832028ccf82ed1e5a5997109ba137b0ce86590466a3eadf7",
-    "_sphinx_ai_learn/_sphinx.py": "sha256:2a0af4d3c29cf7d6239c0377326e9503d864909f3e8649d433c63f8c18c35653",
+    "_sphinx_ai_learn/_sphinx.py": "sha256:b4c65effa4f5632b592ed9ef96035f6f92ba400f280a83c6c3aba8c8c4283710",
     "_sphinx_ai_learn/_static/ai-learn.css": "sha256:7f67a902876b521d08aef9d43211ca3d9605ac5a163e3db7267817d225d74e6b",
     "_sphinx_ai_learn/_static/ai-learn.js": "sha256:c6bfffa4e800bf688d39fc356c3fa50dde707e07c574f21d08d93a5733cdb839",
     "_sphinx_ai_learn/_static/audio-generation.js": "sha256:049f59ac7a51e9300b826df474ddb0fc382a9d767022d412574bec681995875c",
@@ -72,6 +73,7 @@
     "_sphinx_ai_learn/_static/generation-feedback.js": "sha256:9342ae43d77a5ed2710458c462877bec19ea78b9dbe243472b574e8a8eec8cd8",
     "_sphinx_ai_learn/_static/generation-ui.js": "sha256:6d36d74cfb60247d7d7404b67bd196bf3123c1c0180ec5c9dcec7e68c3ffc55c",
     "_sphinx_ai_learn/_static/lens-selection.js": "sha256:3e84d4c0c9a7da910c5840739e0b6ebdafa6345e8e0835dd9a27b07eb37ad8bf",
+    "_sphinx_ai_learn/_static/models-page.js": "sha256:9ff9d10c103c4fd19e6c1ac7758bba29fb581743969cd4069e97094c1133e410",
     "_sphinx_ai_learn/_static/overview-generation.js": "sha256:0c905dba71674a1d37f504068d5cb9c20288e4bd41a706f0918f9ab7dacf7ddd",
     "_sphinx_ai_learn/_static/record-generation.js": "sha256:864b9983cead45a599d693724f215e6a18854145d6b007d300df44dd3a50157c",
     "_sphinx_ai_learn/_static/section-generation.js": "sha256:ae69b8d91799d9de014be6efe387b96e5d25dfc9ec082749011b6af66896d8c5",
@@ -178,6 +180,7 @@
     "conditional_imports": [],
     "import_sites": {
       "docutils": [
+        "_sphinx_ai_learn/_models_page.py",
         "_sphinx_ai_learn/_pages.py",
         "_sphinx_ai_learn/_sphinx.py",
         "_sphinx_collection/_browser.py",
@@ -185,6 +188,7 @@
       ],
       "sphinx": [
         "_extension_setup.py",
+        "_sphinx_ai_learn/_models_page.py",
         "_sphinx_ai_learn/_pages.py",
         "_sphinx_ai_learn/_sphinx.py",
         "_sphinx_collection/setup.py"
@@ -209,12 +213,12 @@
   },
   "schema": "sphinx-ext-vendor.lock.v1",
   "source": {
-    "commit": "366677d949dd20e5ea8edb2fb8762d0dbfdae357",
+    "commit": "4da7d6e6880bebd202e13569c4db53a13db66dc0",
     "dirty": false,
     "ref": "main",
     "repository": "https://github.com/scikit-plots/scikit-plots.git",
     "subdir": "scikitplot/_externals/_sphinx_ext"
   },
   "tool_version": "1.0.0",
-  "tree_digest": "sha256:3d849088be49893e7290410ceb383cc14f07eae7a931b74c6079c2a16394feeb"
+  "tree_digest": "sha256:9d3d483754010ca35d90d268ff11053726aa975f24a122fa726e3dd7ab16fe05"
 }

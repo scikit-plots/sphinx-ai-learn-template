@@ -139,3 +139,6 @@ What each studio needs from the proxy
 
 The proxy's ``/health`` route reports what it can do. Check it after a
 deployment, before you point a site at it.
+
+:doc:`models` shows this site's configuration and, in the browser, the
+proxy's live catalog (the ``ai-learn-models`` directive; put it on any page).

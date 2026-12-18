@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A "Models and endpoints" guide page (`docs/guide/models.rst`, the upstream
+  `ai-learn-models` directive): this site's runtime, proxy, models and stub setting
+  from `site.toml`, plus the proxy's live generation catalog in the browser. The
+  vendored stack moves to scikit-plots `4da7d6e6`.
 - `runtime = "endpoint"`: the AI studios talk to your proxy without the assistant
   panel and with nothing extra to vendor or install; `[endpoint]` maps onto the
   extension's `ai_learn_endpoint`. The vendored stack moves to scikit-plots
