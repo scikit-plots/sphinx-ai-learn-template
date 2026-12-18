@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A Nebius Token Factory guide page (`docs/guide/nebius.rst`): what it can and
+  cannot generate, four steps for users, how the proxy routes and refreshes the
+  live model list for developers, a pre-publish checklist, and links to the
+  provider's documentation.
 - Endpoints guide: the Nebius recipe now sets `BACKEND_URL` to the chat route
   (`.../v1/chat/completions`); the proxy posts to that exact URL, so the API base it
   named before failed every request. A test checks every documented `BACKEND_URL`.
