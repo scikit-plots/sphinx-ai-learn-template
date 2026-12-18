@@ -1,5 +1,26 @@
 # Active Tasks
 
+## Task: the content tool works when the temp dir is reached through a symlink
+
+### Context
+- Symptom: CI `tests (macos py3.13)` fails on main and on every PR: six content-tool
+  tests stop with "AI Learn: content root may not be a symlink".
+- Root cause: the clean room and upstream's publication check stage under the temp
+  dir; macOS keeps it below `/var` -> `/private/var`; upstream refuses any symlinked
+  ancestor (DESIGN.md F12). Reproduced on Linux with `TMPDIR` pointing through a symlink.
+
+### Implementation Steps
+- [x] `resolved_tempdir()` around every command (restores `tempfile.tempdir`)
+- [x] Regression test that builds the macOS layout on any platform
+
+### Acceptance Criteria
+- [x] The new test fails on the old tool and passes on the new one
+- [x] With a symlinked `TMPDIR`, all content-tool tests pass (were 6 failed)
+
+### Results Review - 2026-12-18
+- A checkout under a symlinked path is not affected: Sphinx resolves `srcdir`
+  and the tool resolves its own location (checked).
+
 ## Task: the assistant profile vendors and builds as documented
 
 ### Context

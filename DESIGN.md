@@ -59,6 +59,7 @@ time. No second content format: canonical JSON stays the only authoring source.
 | Stale publication file | upstream `base_revision` check | refused, nothing written |
 | Theme missing | `find_spec` before Sphinx starts | install hint |
 | Profile packages missing | `find_spec` before Sphinx starts (`check_requirements`) | names `requirements/<profile>.txt` |
+| Temp dir reached through a symlink (macOS: `/var` -> `/private/var`) | the extension refuses a content root with a symlinked ancestor | `learn_content.py` stages under the resolved temp root (F12) |
 
 ## 3. Decisions
 
@@ -176,6 +177,7 @@ Paths are relative to `scikitplot/_externals/_sphinx_ext/` at commit
 | F8 | Low | The stack-root `conftest.py` imports the outer `scikitplot.logging`, so the standalone `_sphinx_ext` root that the README documents cannot load it | `conftest.py:44` | Guard the import or move the fixture |
 | F9 | Info | Drafts cannot set `related`, and the real catalogue's relation graph is fully connected (every topic reaches 42 of 50 subjects), so no subset of the real tree can be copied without rewriting relations | `_sphinx_ai_learn/_publication.py` (`record_from_draft`) | Consider an `update-relations` publication operation |
 | F10 | Medium | The `ai-assistant` extra declares `markdownify` with no floor, and the assistant profile also needs `_sphinx_feedback` declared: its proxy imports it conditionally. Without `bs4` and `markdownify` the assistant warns (no `page.md`, no `llms.txt`), so `-W` builds fail; 0.x `markdownify` writes different Markdown | `libs/sphinx-ext/pyproject.toml` (`ai-assistant`); `_sphinx_ai_assistant/__init__.py` (`MarkdownConverter` import); `_sphinx_ai_assistant/_hf_spaces_proxy/app.py` (feedback imports) | Declare `markdownify>=1.0`; the template ships `requirements/assistant.txt` and excludes `_sphinx_feedback` |
+| F12 | Medium | `publication_plan` fails on macOS with "content root may not be a symlink": `_validate_projected_tree` stages the proposed tree under `tempfile.TemporaryDirectory()`, whose default root `/var/folders/...` has a symlinked ancestor, and `load_content_tree` refuses any symlinked ancestor. Every `new`, `cite` and `apply` fails there | `_sphinx_ai_learn/_publication.py` (`_validate_projected_tree`); `_sphinx_ai_learn/_materialize.py` (`load_content_tree`) | Stage under `Path(directory).resolve()`. The template sets `tempfile.tempdir` to the resolved root for each command |
 
 ## 9. How I would run this process (capabilities, skills, logic, flow)
 
