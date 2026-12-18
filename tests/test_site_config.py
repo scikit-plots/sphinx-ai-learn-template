@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import dataclasses
+import re
 from pathlib import Path
 
 import learn_site
@@ -373,3 +374,20 @@ def test_the_endpoint_runtime_needs_a_stack_that_has_it(tmp_path):
     with pytest.raises(learn_site.SiteConfigError, match=r"sync --upgrade"):
         learn_site.check_members(older, media=False, runtime="endpoint")
     learn_site.check_members(older, media=False, runtime="none")
+
+
+def test_documented_backend_urls_are_the_chat_route():
+    """
+    The proxy posts to ``BACKEND_URL`` as given, so every documented example
+    must name the chat route; an API base (``.../v1``) would fail every request.
+    """
+    docs = [*REPO.joinpath("docs").rglob("*.rst"), REPO / "README.md"]
+    found = []
+    for path in docs:
+        for match in re.finditer(
+            r"BACKEND_URL=(\S+?)(?:``|`|\s|$)", path.read_text(encoding="utf-8")
+        ):
+            found.append((path.name, match.group(1)))
+    assert found, "no BACKEND_URL example found"
+    for name, url in found:
+        assert url.endswith("/chat/completions"), (name, url)

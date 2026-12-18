@@ -98,9 +98,11 @@ Try the studios with stub models (no provider key)
 Read the Docs plus a Hugging Face Space plus Nebius (text)
    1. On the Space, as a **secret**: ``BACKEND_AUTH_TOKEN`` = your Nebius API
       key.
-   2. As **variables**: ``BACKEND_URL=https://api.tokenfactory.nebius.com/v1``,
-      ``ALLOWED_MODELS`` = the model ids you want (as your Nebius account
-      lists them), plus the two ``ALLOWED_ORIGINS`` settings above.
+   2. As **variables**:
+      ``BACKEND_URL=https://api.tokenfactory.nebius.com/v1/chat/completions``
+      (the proxy posts to this exact URL, so it is the chat route, not the API
+      base), ``ALLOWED_MODELS`` = the model ids you want (as your Nebius
+      account lists them), plus the two ``ALLOWED_ORIGINS`` settings above.
    3. In the Read the Docs project settings, under *Environment variables*:
       ``AI_PROXY_BASE=https://<owner>-<space>.hf.space``. The value is not a
       secret, so pull-request builds may see it.
