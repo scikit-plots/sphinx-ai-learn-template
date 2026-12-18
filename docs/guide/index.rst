@@ -8,6 +8,7 @@ from canonical JSON at build time, so you never edit its RST by hand.
    :maxdepth: 1
 
    quickstart
+   ai-step-by-step
    authoring
    customizing
    endpoints

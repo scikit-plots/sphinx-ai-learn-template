@@ -25,7 +25,7 @@ Read the Docs run.
 | **New to Sphinx** | the four commands above, then `make live` for live preview on http://127.0.0.1:8000 | `docs/guide/quickstart.rst` |
 | **Writing content** | `python tools/learn_content.py new topic --title "..."` → edit → `make html` | `docs/guide/authoring.rst` |
 | **Starting your own site** | GitHub **Use this template**, or `copier copy gh:scikit-plots/sphinx-ai-learn-template my-site`, then edit `site.toml` | `docs/guide/customizing.rst` |
-| **Adding AI (studios, chat)** | `runtime = "endpoint"` (or the assistant profile for the chat panel) and `[endpoint]` in `site.toml` pointing at your proxy; keys stay on the proxy | `docs/guide/endpoints.rst` |
+| **Adding AI (studios, chat)** | No coding: two Read the Docs variables, `AI_LEARN_RUNTIME=endpoint` and `AI_PROXY_BASE=<your proxy>`, step by step in `docs/guide/ai-step-by-step.rst`. Or `runtime` and `[endpoint]` in `site.toml`. Keys stay on the proxy | `docs/guide/ai-step-by-step.rst`, `docs/guide/endpoints.rst` |
 | **Maintaining / extending** | `nox -l`; `tools/sphinx_ext_vendor.py plan|sync|check`; profiles; CI | `DESIGN.md` |
 
 ## What is where

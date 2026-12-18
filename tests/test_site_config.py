@@ -273,6 +273,29 @@ def test_environment_overrides_the_endpoint_base(tmp_path):
         learn_site.load_site_config(path, environ={learn_site.ENDPOINT_ENV: "http://x.example"})
 
 
+def test_environment_overrides_the_runtime(tmp_path):
+    path = write(tmp_path, MINIMAL)
+    env = {learn_site.RUNTIME_ENV: " endpoint ", learn_site.ENDPOINT_ENV: "https://env.example.org"}
+    site = learn_site.load_site_config(path, environ=env)
+    assert (site.runtime, site.endpoint.base) == ("endpoint", "https://env.example.org")
+    # Blank means "use site.toml"; an unknown value is refused without guessing.
+    assert (
+        learn_site.load_site_config(path, environ={learn_site.RUNTIME_ENV: " "}).runtime == "none"
+    )
+    with pytest.raises(learn_site.SiteConfigError, match="AI_LEARN_RUNTIME must be one of"):
+        learn_site.load_site_config(path, environ={learn_site.RUNTIME_ENV: "Endpoint"})
+    # The override still needs a proxy, and "none" switches a configured site off.
+    with pytest.raises(learn_site.SiteConfigError, match="needs the AI proxy's public URL"):
+        learn_site.load_site_config(path, environ={learn_site.RUNTIME_ENV: "endpoint"})
+    on = write(
+        tmp_path,
+        MINIMAL + "[ai_learn]\nruntime = 'endpoint'\n[endpoint]\nbase = 'https://p.example.org'\n",
+    )
+    assert learn_site.load_site_config(on, environ={}).runtime == "endpoint"
+    with pytest.raises(learn_site.SiteConfigError, match="AI_LEARN_RUNTIME"):
+        learn_site.load_site_config(on, environ={learn_site.RUNTIME_ENV: "none"})
+
+
 def test_an_endpoint_with_the_static_runtime_is_refused(tmp_path):
     path = write(tmp_path, MINIMAL)
     env = {learn_site.ENDPOINT_ENV: "https://env.example.org"}

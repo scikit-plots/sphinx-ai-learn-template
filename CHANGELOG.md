@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `AI_LEARN_RUNTIME` overrides `[ai_learn] runtime` for one build (validated like the
+  file), so a Read the Docs project turns the AI on with two variables and no file edit;
+  `site.toml` keeps `runtime = "none"` for every clone.
+- New beginner guide `docs/guide/ai-step-by-step.rst`: publish on Read the Docs, create
+  the proxy Space by upload, connect with two variables, check, add Nebius, and a
+  symptom-to-fix table. No coding or prior Hugging Face experience assumed.
 - The endpoints guide says what each setup needs (no AI, Read the Docs with an existing
   proxy, your own proxy, studios plus chat panel); the Nebius guide checks the proxy with
   `tools/proxy_check.py` before the site and lists what to do when a check fails.

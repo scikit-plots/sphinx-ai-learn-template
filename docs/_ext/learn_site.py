@@ -14,7 +14,7 @@ Sphinx is imported lazily inside the Sphinx-facing functions.
 
 Notes
 -----
-**User notes.** Edit ``site.toml``, not this file. Three environment variables
+**User notes.** Edit ``site.toml``, not this file. Four environment variables
 override it for one run:
 
 - ``SPHINX_EXT_SOURCE`` -- ``vendored`` (default), ``installed`` or the
@@ -22,7 +22,10 @@ override it for one run:
 - ``SPHINX_THEME`` -- one of :data:`THEMES` (used by the CI theme matrix);
 - ``AI_PROXY_BASE`` -- the public base URL of the AI proxy (``[endpoint]
   base``), for example set in Read the Docs. It is written into the HTML, so
-  it is never a secret; provider keys stay on the proxy.
+  it is never a secret; provider keys stay on the proxy;
+- ``AI_LEARN_RUNTIME`` -- ``none``, ``endpoint`` or ``assistant``
+  (``[ai_learn] runtime``). With ``AI_PROXY_BASE`` it turns the AI on from
+  the Read the Docs settings alone.
 
 **Developer notes.** Every check fails closed with a message that names the
 file to edit or the command to run. The three stack sources are mutually
@@ -56,6 +59,7 @@ from pathlib import Path
 __all__ = [
     "ENDPOINT_ENV",
     "REQUIRED_STACK_API",
+    "RUNTIME_ENV",
     "STACK_ROOTS",
     "THEMES",
     "Endpoint",
@@ -114,6 +118,10 @@ FEATURE_REQUIREMENTS = {
 #: Environment variable that overrides ``[endpoint] base`` for one build (the
 #: name the scikit-plots sites use). Its value ends up in the HTML.
 ENDPOINT_ENV = "AI_PROXY_BASE"
+#: Environment variable that overrides ``[ai_learn] runtime`` for one build, so
+#: a Read the Docs project can switch the AI on with two variables and no edit
+#: to ``site.toml`` (whose default stays ``"none"`` for every clone).
+RUNTIME_ENV = "AI_LEARN_RUNTIME"
 #: Chat route every scikit-plots proxy serves below its base URL.
 CHAT_ROUTE = "/v1/chat/completions"
 #: Most model ids one site lists; every entry is serialised into every page.
@@ -409,8 +417,8 @@ def _endpoint(table: Mapping, runtime: str, environ: Mapping[str, str]) -> Endpo
         raise SiteConfigError(
             f"an AI endpoint is set (from {source}) but [ai_learn] runtime = 'none' sends "
             "no requests: set runtime = 'endpoint' (the studios, no assistant panel) or "
-            "'assistant' (the assistant profile), or clear "
-            f"endpoint.base and {ENDPOINT_ENV}"
+            f"'assistant' (the assistant profile), in site.toml or as {RUNTIME_ENV}, or "
+            f"clear endpoint.base and {ENDPOINT_ENV}"
         )
     return Endpoint(base=base, models=tuple(models), stub_models=stub_models, source=source)
 
@@ -589,6 +597,11 @@ def load_site_config(path: Path, environ: Mapping[str, str] | None = None) -> Si
     runtime = _text(learn, "runtime", "none", where="ai_learn")
     if runtime not in _RUNTIMES:
         raise SiteConfigError(f"site.toml: ai_learn.runtime must be one of {_RUNTIMES}")
+    env_runtime = str(environ.get(RUNTIME_ENV, "") or "").strip()
+    if env_runtime:
+        if env_runtime not in _RUNTIMES:
+            raise SiteConfigError(f"{RUNTIME_ENV} must be one of {_RUNTIMES}")
+        runtime = env_runtime
     media = learn.get("media", False)
     if not isinstance(media, bool):
         raise SiteConfigError("site.toml: ai_learn.media must be true or false")

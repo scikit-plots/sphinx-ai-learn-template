@@ -47,8 +47,9 @@ serve one site or several.
      - Nothing (``runtime = "none"``)
      - Nothing
    * - Read the Docs + an existing proxy
-     - ``runtime`` in ``site.toml``; ``AI_PROXY_BASE`` in the Read the Docs
-       project's environment variables
+     - ``AI_LEARN_RUNTIME`` and ``AI_PROXY_BASE`` in the Read the Docs
+       project's environment variables (or ``runtime`` and ``base`` in
+       ``site.toml``)
      - A running proxy whose ``ALLOWED_ORIGINS`` includes your site's origin.
        The project's shared Space trusts only the project's own sites, so a
        clone on its own domain is refused there

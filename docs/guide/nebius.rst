@@ -54,9 +54,10 @@ For users: connect a site in five steps
    10 minutes), so you never maintain a model list by hand. To offer only some
    of them, also set ``ALLOWED_MODELS=<id>,<id>``.
 
-3. **Point the site at the proxy**: in ``site.toml`` set
-   ``[ai_learn] runtime = "endpoint"``, and in Read the Docs set
-   ``AI_PROXY_BASE=https://<owner>-<space>.hf.space`` (public, not a secret).
+3. **Point the site at the proxy**: in Read the Docs set
+   ``AI_LEARN_RUNTIME=endpoint`` and
+   ``AI_PROXY_BASE=https://<owner>-<space>.hf.space`` (both public, not
+   secrets), or set ``[ai_learn] runtime = "endpoint"`` in ``site.toml``.
    Leave ``[endpoint] models`` empty to offer what the proxy lists.
 
 4. **Check the proxy** from your machine, before the site:
