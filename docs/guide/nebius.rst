@@ -28,7 +28,7 @@ What it can and cannot do
    * - Audio, video
      - Not through Token Factory; use the proxy's own generators.
 
-For users: connect a site in four steps
+For users: connect a site in five steps
 ---------------------------------------
 
 1. **Create a key** in the Token Factory console (`quickstart`_). Treat it as
@@ -59,9 +59,34 @@ For users: connect a site in four steps
    ``AI_PROXY_BASE=https://<owner>-<space>.hf.space`` (public, not a secret).
    Leave ``[endpoint] models`` empty to offer what the proxy lists.
 
-4. **Check it**: open :doc:`models` on the built site. The live catalog should
-   list ``text`` as ``live`` with Nebius model ids, and ``image`` as
-   ``unavailable`` (or ``test`` with the stub generator).
+4. **Check the proxy** from your machine, before the site:
+
+   .. code-block:: bash
+
+      python tools/proxy_check.py --base https://<owner>-<space>.hf.space \
+        --origin https://<project>.readthedocs.io
+
+   ``health`` and ``cors`` should pass and ``catalog:text`` should be
+   ``live``; ``catalog:image`` warns, because Nebius has no image
+   generation. The tool sends no key.
+
+5. **Check the site**: open :doc:`models` on the built site. The live catalog
+   should list ``text`` as ``live`` with Nebius model ids, and ``image`` as
+   ``unavailable`` (or ``test`` with the stub generator). In the browser's
+   network panel, requests go to the proxy with no CORS error and carry no
+   key.
+
+Use a separate Space to try Nebius. Repointing a Space that already serves a
+site changes what that site uses, and ``ALLOWED_ORIGINS_MODE=replace`` drops
+the Space's built-in origins.
+
+If something fails
+   ``cors`` fails: the origin in ``ALLOWED_ORIGINS`` is missing or differs (no
+   trailing slash, exact scheme and host). The model catalog stays
+   ``pending`` or ``failed``: the key is wrong or the Space cannot reach Token
+   Factory; the Space log names the error type, never the key. A model
+   answers 404: it was retired; keep ``[endpoint] models`` empty so the live
+   list stays current.
 
 For developers: how it works
 ----------------------------

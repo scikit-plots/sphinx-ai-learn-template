@@ -29,6 +29,43 @@ The build enforces this. It refuses:
 Its error messages never repeat the rejected value, so a pasted key does not
 end up in CI logs.
 
+What you need, by setup
+-----------------------
+
+The proxy is one app (``_hf_spaces_proxy`` in scikit-plots). It serves the
+studios and the chat panel through the same routes, and one deployment can
+serve one site or several.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 28 36 36
+
+   * - Setup
+     - What to set
+     - What must already exist
+   * - No AI
+     - Nothing (``runtime = "none"``)
+     - Nothing
+   * - Read the Docs + an existing proxy
+     - ``runtime`` in ``site.toml``; ``AI_PROXY_BASE`` in the Read the Docs
+       project's environment variables
+     - A running proxy whose ``ALLOWED_ORIGINS`` includes your site's origin.
+       The project's shared Space trusts only the project's own sites, so a
+       clone on its own domain is refused there
+   * - Read the Docs + your own proxy
+     - The same, pointing at your proxy
+     - Your deployment of ``_hf_spaces_proxy`` (for example a Hugging Face
+       Space) with the provider key as its secret and ``ALLOWED_ORIGINS`` set
+       to your site's origin
+   * - Studios + chat panel on one site
+     - ``runtime = "assistant"`` and the ``assistant`` profile; the same base
+     - The same proxy: the template points the panel at
+       ``<base>/v1/chat/completions``, and the studios use the panel's proxy
+
+The env var alone is never enough: it only says where requests go. Run
+``python tools/proxy_check.py --origin <site origin>`` to see whether the
+proxy will answer your site.
+
 Two independent choices
 -----------------------
 
