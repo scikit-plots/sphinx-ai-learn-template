@@ -12,5 +12,6 @@ from canonical JSON at build time, so you never edit its RST by hand.
    customizing
    endpoints
    nebius
+   offline
    models
    troubleshooting

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- An offline, local and intranet guide (`docs/guide/offline.rst`): build from a
+  wheelhouse with no network, read the HTML from disk, run the proxy on
+  `127.0.0.1` with stub models or a local model server, put a proxy on an intranet
+  behind https, and the Read the Docs settings, with a checklist.
 - A Nebius Token Factory guide page (`docs/guide/nebius.rst`): what it can and
   cannot generate, four steps for users, how the proxy routes and refreshes the
   live model list for developers, a pre-publish checklist, and links to the
