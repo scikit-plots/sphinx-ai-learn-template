@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- The assistant profile vendors and builds as documented: `requirements/assistant.txt`
+  (`beautifulsoup4>=4.9`, `markdownify>=1.0`, floors tested on Python 3.10), and
+  `_sphinx_feedback` (reached only from the assistant's deployable proxy) is listed in
+  `exclude-conditional`. A missing profile package now stops the build with the
+  requirements file to install.
+
 ## 1.0.0 — 2026-12-15
 
 First release.

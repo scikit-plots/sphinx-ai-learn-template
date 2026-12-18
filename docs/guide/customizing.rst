@@ -27,7 +27,7 @@ Profiles: from a static catalogue to the full studio
      - ``media = true``; ``pip install -r requirements/media.txt``
    * - assistant
      - move ``_sphinx_ai_assistant`` to ``optional`` (about 13 MB)
-     - ``runtime = "assistant"``
+     - ``runtime = "assistant"``; ``pip install -r requirements/assistant.txt``
 
 After editing ``pyproject.toml`` run ``python tools/sphinx_ext_vendor.py sync``.
 The tool computes the dependency closure itself (the media profile also brings

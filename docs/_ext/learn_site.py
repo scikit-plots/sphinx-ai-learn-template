@@ -56,6 +56,7 @@ __all__ = [
     "SiteConfig",
     "SiteConfigError",
     "Stack",
+    "enabled_profiles",
     "load_site_config",
     "parse_stack_source",
     "required_members",
@@ -90,6 +91,17 @@ THEMES = {
 FEATURE_MEMBERS = {
     "media": ("_sphinx_gallery_grid", "_sphinxcontrib_youtube"),
     "assistant": ("_sphinx_ai_assistant",),
+}
+#: Python packages a profile needs at build time, as ``(distribution, import
+#: name)`` pairs. ``requirements/<profile>.txt`` installs exactly these, and a
+#: test proves the two lists and ``requirements/constraints-min.txt`` agree.
+FEATURE_REQUIREMENTS = {
+    # _sphinxcontrib_youtube imports requests, and _sphinx_gallery_grid imports
+    # yaml through _sphinx_collection, at import time (DESIGN.md F6).
+    "media": (("pyyaml", "yaml"), ("requests", "requests")),
+    # _sphinx_ai_assistant writes page.md and llms.txt from the built HTML;
+    # without these it warns, so a strict (-W) build fails (DESIGN.md F10).
+    "assistant": (("beautifulsoup4", "bs4"), ("markdownify", "markdownify")),
 }
 _ID_RE = re.compile(r"[a-z][a-z0-9_-]{0,63}")
 _SEARCH_VARIANTS = ("pill-overflow", "classic")
@@ -515,11 +527,39 @@ def required_members(*, media: bool, runtime: str) -> tuple[str, ...]:
     ('_sphinx_gallery_grid', '_sphinxcontrib_youtube')
     """
     members: set[str] = set()
-    if media:
-        members.update(FEATURE_MEMBERS["media"])
-    if runtime == "assistant":
-        members.update(FEATURE_MEMBERS["assistant"])
+    for profile in enabled_profiles(media=media, runtime=runtime):
+        members.update(FEATURE_MEMBERS[profile])
     return tuple(sorted(members))
+
+
+def enabled_profiles(*, media: bool, runtime: str) -> tuple[str, ...]:
+    """
+    Return the optional profiles a configuration turns on.
+
+    Parameters
+    ----------
+    media : bool
+        ``ai_learn_media``.
+    runtime : str
+        ``ai_learn_runtime``.
+
+    Returns
+    -------
+    tuple of str
+        Keys of :data:`FEATURE_MEMBERS` and :data:`FEATURE_REQUIREMENTS`, in a
+        fixed order.
+
+    Examples
+    --------
+    >>> enabled_profiles(media=True, runtime="assistant")
+    ('media', 'assistant')
+    """
+    profiles = []
+    if media:
+        profiles.append("media")
+    if runtime == "assistant":
+        profiles.append("assistant")
+    return tuple(profiles)
 
 
 def check_members(stack: Stack, *, media: bool, runtime: str) -> None:
@@ -575,6 +615,49 @@ def check_theme(theme: str) -> None:
     module, requirement = THEMES[theme]
     if importlib.util.find_spec(module) is None:
         raise SiteConfigError(f"theme {theme!r} is not installed: pip install {requirement}")
+
+
+def check_requirements(*, media: bool, runtime: str, find_spec=None) -> None:
+    """
+    Fail with an install hint when an enabled profile's packages are missing.
+
+    Parameters
+    ----------
+    media : bool
+        ``ai_learn_media``.
+    runtime : str
+        ``ai_learn_runtime``.
+    find_spec : callable, optional
+        Lookup used for each import name; defaults to
+        :func:`importlib.util.find_spec`. Tests pass a stub.
+
+    Raises
+    ------
+    SiteConfigError
+        Naming the missing distributions and the requirements file of the
+        first profile that lacks one.
+
+    Notes
+    -----
+    **User note.** Each profile has a requirements file:
+    ``pip install -r requirements/<profile>.txt``.
+
+    **Developer note.** The lookup uses ``find_spec``, so no package is
+    imported here; the check costs a directory scan per package and runs once
+    per build, before any extension loads.
+    """
+    find_spec = importlib.util.find_spec if find_spec is None else find_spec
+    for profile in enabled_profiles(media=media, runtime=runtime):
+        missing = [
+            distribution
+            for distribution, module in FEATURE_REQUIREMENTS[profile]
+            if find_spec(module) is None
+        ]
+        if missing:
+            raise SiteConfigError(
+                f"the {profile} profile needs {missing}, which are not installed: "
+                f"pip install -r requirements/{profile}.txt"
+            )
 
 
 # ---------------------------------------------------------------------------

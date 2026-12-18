@@ -33,5 +33,6 @@ in the message itself.
    * - ``publication.base_revision``
      - The publication file was prepared against an older tree. Regenerate it
        from the current content.
-   * - ``No module named 'yaml'`` (media profile)
-     - ``pip install -r requirements/media.txt``.
+   * - ``the media profile needs [...]`` or ``the assistant profile needs [...]``
+     - Install that profile's packages: ``pip install -r requirements/media.txt``
+       or ``pip install -r requirements/assistant.txt``.

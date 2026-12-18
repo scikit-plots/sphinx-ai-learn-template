@@ -1,0 +1,7 @@
+# requirements/assistant.txt — the "assistant" profile (AI Assistant panel and the
+# in-browser Learn studios). Use together with: [ai_learn] runtime = "assistant"
+# in site.toml, and _sphinx_ai_assistant vendored (pyproject.toml
+# [tool.sphinx-ext-vendor] optional = [...]).
+-r docs.txt
+beautifulsoup4>=4.9  # parses the built HTML that becomes page.md and llms.txt
+markdownify>=1.0     # HTML -> Markdown; 0.x writes different Markdown for the same page (DESIGN.md F10)

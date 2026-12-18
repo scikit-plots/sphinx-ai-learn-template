@@ -66,7 +66,7 @@ copier.yml, site.toml.copier  optional generator + `copier update` for derived s
 |---|---|---|---|
 | **minimal** (default) | `_sphinx_ai_learn`, `_sphinx_collection`, 3 modules — ~1 MB | nothing | `requirements/docs.txt` |
 | **media** | + `_sphinx_gallery_grid`, `_sphinxcontrib_youtube`, `_sphinx_youtube_core` | `media = true` | `requirements/media.txt` |
-| **assistant** | + `_sphinx_ai_assistant` (~13 MB) | `runtime = "assistant"` | see upstream docs |
+| **assistant** | + `_sphinx_ai_assistant` (~13 MB) | `runtime = "assistant"` | `requirements/assistant.txt` |
 
 Change the `optional` / `exclude-conditional` lists in `pyproject.toml`, then
 `python tools/sphinx_ext_vendor.py sync`. The tool computes the closure itself

@@ -122,6 +122,61 @@ def test_feature_table_equals_upstream_conditional_dependencies():
     assert template == absent | vendored
 
 
+def _requirement_lines(path: Path) -> list[str]:
+    """Return the requirement lines of a file, without comments and ``-r`` includes."""
+    lines = []
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if line and not line.startswith("-r"):
+            lines.append(line)
+    return lines
+
+
+@pytest.mark.parametrize("profile", sorted(learn_site.FEATURE_MEMBERS))
+def test_each_profile_has_a_requirements_file_with_tested_floors(profile):
+    """
+    ``requirements/<profile>.txt`` installs exactly the profile's packages.
+
+    Every package has a lower bound, and ``constraints-min.txt`` pins a version
+    inside that range, so the oldest-dependency CI job really builds with it.
+    """
+    from packaging.requirements import Requirement  # noqa: PLC0415
+
+    path = REPO / "requirements" / f"{profile}.txt"
+    assert path.is_file(), f"profile {profile!r} has no {path.name}"
+    assert "-r docs.txt" in path.read_text(encoding="utf-8")
+    declared = {
+        Requirement(line).name.lower(): Requirement(line) for line in _requirement_lines(path)
+    }
+    expected = {distribution for distribution, _ in learn_site.FEATURE_REQUIREMENTS[profile]}
+    assert set(declared) == expected
+    pins = {
+        Requirement(line).name.lower(): Requirement(line)
+        for line in _requirement_lines(REPO / "requirements" / "constraints-min.txt")
+    }
+    for name, requirement in declared.items():
+        assert any(spec.operator in (">=", "~=") for spec in requirement.specifier), name
+        (pin,) = list(pins[name].specifier)
+        assert pin.operator == "==" and pin.version in requirement.specifier, name
+
+
+def test_missing_profile_packages_fail_with_the_requirements_file():
+    absent = {"markdownify"}
+
+    def find_spec(module):
+        return None if module in absent else object()
+
+    learn_site.check_requirements(media=False, runtime="none", find_spec=lambda _: None)
+    learn_site.check_requirements(media=True, runtime="none", find_spec=find_spec)
+    with pytest.raises(
+        learn_site.SiteConfigError, match=r"\['markdownify'\].*requirements/assistant\.txt"
+    ):
+        learn_site.check_requirements(media=False, runtime="assistant", find_spec=find_spec)
+    absent = {"yaml", "bs4"}
+    with pytest.raises(learn_site.SiteConfigError, match=r"media profile needs \['pyyaml'\]"):
+        learn_site.check_requirements(media=True, runtime="assistant", find_spec=find_spec)
+
+
 def test_vendored_tree_problems_is_clean_and_detects_edits(repo_copy):
     assert learn_site.vendored_tree_problems(REPO) == []
     target = repo_copy / "vendor" / "_sphinx_ext" / "_search_variant.py"

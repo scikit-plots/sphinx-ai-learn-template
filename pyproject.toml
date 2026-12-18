@@ -26,9 +26,12 @@ entry = ["_sphinx_ai_learn"]
 # dependency found upstream must be listed in exactly one of these two lists.
 #   media profile     -> move "_sphinx_gallery_grid" and "_sphinxcontrib_youtube" to `optional`
 #   assistant profile -> move "_sphinx_ai_assistant" to `optional` (large: ~13 MB)
+# "_sphinx_feedback" is reached only from the assistant's deployable proxy
+# (server code a docs build never imports), so every profile leaves it out.
 optional = []
 exclude-conditional = [
   "_sphinx_ai_assistant",
+  "_sphinx_feedback",
   "_sphinx_gallery_grid",
   "_sphinxcontrib_youtube",
 ]
