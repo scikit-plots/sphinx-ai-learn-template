@@ -124,6 +124,10 @@ Read the Docs builds this repository with no network inputs
 Checklist
 ---------
 
+``python tools/proxy_check.py --origin <site origin>`` (or
+``make proxy-check ORIGIN=<site origin>``) runs the first four network checks
+for you, from the machine you run it on.
+
 - ``python tools/sphinx_ext_vendor.py check`` passes: the vendored code matches
   the lock.
 - The build succeeds with no network, from the wheelhouse.

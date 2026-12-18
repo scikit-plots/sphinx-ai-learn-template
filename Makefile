@@ -7,6 +7,7 @@
 #   make test      run the test suite
 #   make check     everything CI checks: vendor lock, content, lint, tests, build
 #   make clean     remove build output and generated RST (never JSON)
+#   make proxy-check  call the configured AI proxy as a browser would (ORIGIN=... for CORS)
 
 PYTHON ?= python3
 VENV   ?= .venv
@@ -15,10 +16,10 @@ SPHINXOPTS ?=
 STAMP  := $(VENV)/.installed
 
 .DEFAULT_GOAL := help
-.PHONY: help install html live test lint vendor-check content check clean
+.PHONY: help install html live test lint vendor-check content check clean proxy-check
 
 help:
-	@sed -n '3,10p' Makefile
+	@sed -n '3,11p' Makefile
 
 $(STAMP): requirements/docs.txt requirements/dev.txt requirements/themes.txt
 	$(PYTHON) -m venv $(VENV)
@@ -52,6 +53,10 @@ content: $(STAMP)
 	$(BIN)/python tools/learn_content.py materialize --check
 
 check: vendor-check content lint test html
+
+# Not part of `check`: it needs the proxy reachable, and CI may not be.
+proxy-check:
+	$(PYTHON) tools/proxy_check.py $(if $(ORIGIN),--origin $(ORIGIN))
 
 clean:
 	rm -rf docs/_build

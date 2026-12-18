@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `tools/proxy_check.py` (`make proxy-check`): calls the configured AI proxy as a
+  reader's browser would and reports the URL, `/health`, each studio's state, whether
+  every `models` id is routed, and CORS for `--origin`. Standard library only; no
+  redirects followed; no key needed.
 - An offline, local and intranet guide (`docs/guide/offline.rst`): build from a
   wheelhouse with no network, read the HTML from disk, run the proxy on
   `127.0.0.1` with stub models or a local model server, put a proxy on an intranet
