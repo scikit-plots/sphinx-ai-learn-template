@@ -45,7 +45,7 @@ time. No second content format: canonical JSON stays the only authoring source.
 | I8 | Declared dependency floors are tested floors | `constraints-min.txt` CI leg |
 | I9 | Misconfiguration fails before the build with the fix in the message | `site.toml` schema, member, theme, media checks |
 | I10 | Every profile vendors, installs and builds strictly as documented | `requirements/<profile>.txt` == `FEATURE_REQUIREMENTS`, floors pinned in `constraints-min.txt`; a network test per profile re-vendors and builds |
-| I11 | No credential enters the build: `[endpoint]` holds a public proxy URL; credential-named settings, credential- or query-bearing URLs, and an endpoint with `runtime = "none"` are refused, without echoing the value | `learn_site._endpoint`; a network test builds with provider keys in the environment and finds them in no output file |
+| I11 | No credential enters the build: `[endpoint]` holds a public proxy URL; credential-named settings, credential- or query-bearing URLs, an endpoint with `runtime = "none"`, and `runtime = "endpoint"` without one are refused, without echoing the value | `learn_site._endpoint`; build tests (endpoint runtime offline, assistant runtime with network) put provider keys in the environment and find them in no output file |
 
 ### Failure modes and their handling
 
@@ -249,5 +249,5 @@ kernel set, `jupyter lite check`) are recorded for the follow-up in §11.
 
 * JupyterLite companion site for notebooks (separate origin, pinned kernel set).
 * Upstream fixes F2–F8; then drop the `design.card_legacy` suppression (F3).
-* A Learn-only runtime (studios without the assistant panel) once upstream ships
-  it; `[endpoint]` already carries everything it needs.
+* A models page generated from the proxy's generation catalog (upstream note
+  `models-are-not-documented-on-the-site.md`).

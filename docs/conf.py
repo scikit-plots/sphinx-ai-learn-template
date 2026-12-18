@@ -62,8 +62,11 @@ learn_site_manifest = SITE.manifest
 # Only public values: the base URL of the AI proxy and model ids. Provider keys
 # are secrets of the proxy deployment and never pass through this build
 # (docs/guide/endpoints.rst). Nothing here applies while runtime = "none".
+# "endpoint": the Learn studios use the proxy directly, no assistant panel.
 if SITE.runtime == "assistant":
     globals().update(learn_site.assistant_settings(SITE.endpoint))
+elif SITE.runtime == "endpoint":
+    globals().update(learn_site.learn_endpoint_settings(SITE.endpoint))
 
 # -- Sources ------------------------------------------------------------------
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", "**/README.md"]

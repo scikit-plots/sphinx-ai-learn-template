@@ -64,6 +64,7 @@ __all__ = [
     "Stack",
     "assistant_settings",
     "enabled_profiles",
+    "learn_endpoint_settings",
     "load_site_config",
     "parse_stack_source",
     "required_members",
@@ -129,7 +130,9 @@ _CREDENTIAL_WORDS = frozenset(
     {"key", "apikey", "token", "secret", "password", "credential", "credentials", "bearer"}
 )
 _SEARCH_VARIANTS = ("pill-overflow", "classic")
-_RUNTIMES = ("none", "assistant")
+#: ``"endpoint"``: the Learn studios talk to one proxy without the assistant
+#: panel (needs a stack with ``_sphinx_ai_learn/_endpoint.py``).
+_RUNTIMES = ("none", "assistant", "endpoint")
 
 
 class SiteConfigError(ValueError):
@@ -397,10 +400,16 @@ def _endpoint(table: Mapping, runtime: str, environ: Mapping[str, str]) -> Endpo
         raise SiteConfigError(
             f"site.toml: endpoint.models need a proxy: set endpoint.base or {ENDPOINT_ENV}"
         )
+    if runtime == "endpoint" and not base:
+        raise SiteConfigError(
+            f"[ai_learn] runtime = 'endpoint' needs the AI proxy's public URL: set "
+            f"endpoint.base in site.toml or {ENDPOINT_ENV}"
+        )
     if base and runtime == "none":
         raise SiteConfigError(
             f"an AI endpoint is set (from {source}) but [ai_learn] runtime = 'none' sends "
-            "no requests: set runtime = 'assistant' (the assistant profile), or clear "
+            "no requests: set runtime = 'endpoint' (the studios, no assistant panel) or "
+            "'assistant' (the assistant profile), or clear "
             f"endpoint.base and {ENDPOINT_ENV}"
         )
     return Endpoint(base=base, models=tuple(models), stub_models=stub_models, source=source)
@@ -409,6 +418,38 @@ def _endpoint(table: Mapping, runtime: str, environ: Mapping[str, str]) -> Endpo
 def _panel_id(model: str) -> str:
     """Return the assistant's picker id for a model id (``/`` is not allowed there)."""
     return model.replace("/", "--")
+
+
+def learn_endpoint_settings(endpoint: Endpoint) -> dict[str, object]:
+    """
+    Return the ``ai_learn_endpoint`` option of the ``endpoint`` runtime.
+
+    Parameters
+    ----------
+    endpoint : Endpoint
+        The validated endpoint of the site; its base is set.
+
+    Returns
+    -------
+    dict
+        ``{"ai_learn_endpoint": {"base", "models", "stub_models"}}`` for
+        ``docs/conf.py``. The extension validates it again and publishes it
+        to the pages; the Learn studios then use the proxy directly.
+
+    Examples
+    --------
+    >>> learn_endpoint_settings(
+    ...     Endpoint("https://me-proxy.hf.space", ("org/model-a",), True, "site.toml")
+    ... )["ai_learn_endpoint"]["models"]
+    ['org/model-a']
+    """
+    return {
+        "ai_learn_endpoint": {
+            "base": endpoint.base,
+            "models": list(endpoint.models),
+            "stub_models": endpoint.stub_models,
+        }
+    }
 
 
 def assistant_settings(endpoint: Endpoint) -> dict[str, object]:
@@ -836,6 +877,15 @@ def check_members(stack: Stack, *, media: bool, runtime: str) -> None:
     SiteConfigError
         Naming the missing members and how to obtain them for this source.
     """
+    if (
+        runtime == "endpoint"
+        and not (stack.directory / "_sphinx_ai_learn" / "_endpoint.py").is_file()
+    ):
+        raise SiteConfigError(
+            f"[ai_learn] runtime = 'endpoint' needs a {stack.source} stack with the endpoint "
+            "runtime (_sphinx_ai_learn/_endpoint.py): run python tools/sphinx_ext_vendor.py "
+            "sync --upgrade, or set runtime = 'assistant'"
+        )
     missing = [m for m in required_members(media=media, runtime=runtime) if not stack.has(m)]
     if not missing:
         return

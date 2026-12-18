@@ -247,3 +247,33 @@ def test_build_time_proxy_reaches_the_pages_and_keys_reach_nothing(repo_copy, tm
         if path.is_file() and b"SENTINEL-" in path.read_bytes()
     ]
     assert leaked == []
+
+
+def test_endpoint_runtime_builds_from_the_vendored_stack_without_keys(repo_copy, tmp_path):
+    """
+    ``runtime = "endpoint"`` needs no extra member: the studios reach the proxy.
+
+    The proxy URL from the build environment is on the Learn pages; provider
+    credentials present in the same environment appear in no output file.
+    """
+    set_site_option(repo_copy, 'runtime = "none"', 'runtime = "endpoint"')
+    env = {
+        "AI_PROXY_BASE": "https://me-proxy.hf.space/",
+        "NEBIUS_API_KEY": "SENTINEL-0",
+        "BACKEND_AUTH_TOKEN": "SENTINEL-1",
+    }
+    result = sphinx_build(repo_copy, tmp_path, env=env)
+    assert result.returncode == 0, result.stdout + result.stderr
+    html = tmp_path / "html"
+    topic = next((html / "learn-ai" / "topics").glob("*/index.html"))
+    text = topic.read_text(encoding="utf-8")
+    assert '"base":"https://me-proxy.hf.space"' in text
+    assert text.index("AI_LEARN_ENDPOINT_CONFIG") < text.index("endpoint-runtime.js")
+    assert "ai-assistant.js" not in text
+    assert (html / "_static" / "endpoint-runtime.js").is_file()
+    leaked = [
+        path.relative_to(html)
+        for path in html.rglob("*")
+        if path.is_file() and b"SENTINEL-" in path.read_bytes()
+    ]
+    assert leaked == []

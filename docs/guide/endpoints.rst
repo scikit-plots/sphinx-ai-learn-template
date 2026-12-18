@@ -1,8 +1,9 @@
 AI endpoints, models and keys
 =============================
 
-The site is static HTML. With ``runtime = "assistant"`` the readers' browsers
-send AI requests (chat, the Learn studios) to **one proxy that you name** in
+The site is static HTML. With ``runtime = "endpoint"`` (the Learn studios) or
+``runtime = "assistant"`` (the studios plus the AI Assistant chat panel), the
+readers' browsers send AI requests to **one proxy that you name** in
 ``[endpoint]``. The proxy holds the provider keys and decides which provider
 serves which model.
 
@@ -39,12 +40,12 @@ Two independent choices
      - Options
    * - What runs in the page (``[ai_learn] runtime``)
      - ``"none"``: a static catalogue, no requests (default).
-       ``"assistant"``: the AI Assistant panel and the in-browser Learn studios
-       (the assistant profile, see :doc:`customizing`). A Learn-only runtime
-       without the panel is planned upstream; the same ``[endpoint]`` will feed
-       it.
+       ``"endpoint"``: the in-browser Learn studios with their own model menu;
+       nothing extra to vendor or install. Needs ``[endpoint]``.
+       ``"assistant"``: the studios plus the AI Assistant chat panel (the
+       assistant profile, see :doc:`customizing`).
    * - Where requests go (``[endpoint]``)
-     - No endpoint: the panel's API mode stays off.
+     - No endpoint: only with ``"none"``, or ``"assistant"`` with its API mode off.
        Your proxy: its stub models (no provider, no key), any OpenAI-compatible
        text provider behind it, and the media generators configured on it.
 
@@ -68,10 +69,12 @@ models, which is the quickest way to try the studios. A non-empty
 Which proxy
 -----------
 
-The assistant profile vendors the matching proxy with the extension, at
-``vendor/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy`` (``Dockerfile`` and
-``README.md`` included). Deploying that copy keeps the browser code and the
-server at the same upstream commit. It runs as a free CPU Docker Space on
+The proxy is ``_sphinx_ai_assistant/_hf_spaces_proxy`` in scikit-plots
+(``Dockerfile`` and ``README.md`` included). The assistant profile vendors it,
+at ``vendor/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy``; with
+``runtime = "endpoint"``, take it from the scikit-plots commit named in
+``sphinx-ext.lock.json`` so browser code and server match. It runs as a free
+CPU Docker Space on
 Hugging Face or anywhere a container runs, and listens on port 7860.
 
 The proxy accepts browser requests only from the origins it lists. Its
@@ -89,7 +92,8 @@ Recipes
 Try the studios with stub models (no provider key)
    Deploy the proxy with no provider settings (stub models are on by default).
    Set ``ALLOWED_ORIGINS`` for your site. In ``site.toml``, set
-   ``runtime = "assistant"`` and ``base``, and leave ``models`` empty.
+   ``runtime = "endpoint"`` and ``base``, and leave ``models`` empty: the
+   studios list what the proxy advertises, stub models included.
 
 Read the Docs plus a Hugging Face Space plus Nebius (text)
    1. On the Space, as a **secret**: ``BACKEND_AUTH_TOKEN`` = your Nebius API
@@ -100,8 +104,9 @@ Read the Docs plus a Hugging Face Space plus Nebius (text)
    3. In the Read the Docs project settings, under *Environment variables*:
       ``AI_PROXY_BASE=https://<owner>-<space>.hf.space``. The value is not a
       secret, so pull-request builds may see it.
-   4. In ``site.toml``: ``runtime = "assistant"`` and the same ids in
-      ``models``.
+   4. In ``site.toml``: ``runtime = "endpoint"`` (or ``"assistant"`` for the
+      chat panel too). List the same ids in ``models``, or leave it empty to
+      offer what the proxy advertises.
 
    Nebius Token Factory serves text models through an OpenAI-compatible API,
    which the chat, text and document studios use. It does not serve images:

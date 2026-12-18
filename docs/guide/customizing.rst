@@ -30,6 +30,9 @@ Profiles: from a static catalogue to the full studio
      - move ``_sphinx_ai_assistant`` to ``optional`` (about 13 MB)
      - ``runtime = "assistant"``; ``pip install -r requirements/assistant.txt``
 
+The AI studios alone need no profile: ``runtime = "endpoint"`` with
+``[endpoint]`` (see :doc:`endpoints`).
+
 After editing ``pyproject.toml`` run ``python tools/sphinx_ext_vendor.py sync``.
 The tool computes the dependency closure itself (the media profile also brings
 ``_sphinx_youtube_core``) and refuses to run while any conditional dependency
