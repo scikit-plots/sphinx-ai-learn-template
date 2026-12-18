@@ -121,6 +121,8 @@ Read the Docs plus a Hugging Face Space plus Nebius (text)
 Work on your own machine
    Run the proxy locally, add ``LOCAL_DEV_ORIGINS=http://127.0.0.1:8000`` to it,
    and build with ``AI_PROXY_BASE=http://127.0.0.1:7860 make html``.
+   :doc:`offline` covers building and running with no network, and intranet
+   sites.
 
 What each studio needs from the proxy
 -------------------------------------
