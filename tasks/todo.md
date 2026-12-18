@@ -1,5 +1,29 @@
 # Active Tasks
 
+## Task: the assistant profile vendors and builds as documented
+
+### Context
+- Goal: `runtime = "assistant"` works by following the README row alone.
+- Rationale: the row said "see upstream docs". Following it, `sync` refused
+  (`_sphinx_ai_assistant -> _sphinx_feedback` undeclared) and, once vendored, a
+  strict build failed on two warnings (no `markdownify`, so no `page.md`/`llms.txt`).
+- Root cause: no test ever exercised the profile.
+
+### Implementation Steps
+- [x] `requirements/assistant.txt`; floors in `constraints-min.txt`, measured (DESIGN.md F10)
+- [x] `_sphinx_feedback` in `exclude-conditional` (proxy-only edge)
+- [x] `FEATURE_REQUIREMENTS` + `check_requirements` preflight (both profiles)
+- [x] Contract test per profile; network test re-vendors and builds the assistant profile
+- [x] README, customizing, troubleshooting, DESIGN (I10, F10), CHANGELOG
+
+### Acceptance Criteria
+- [x] The new tests fail on the old tree (3 failed) and pass on the new one
+- [x] Full suite with network tests: 71 passed on Python 3.13 (latest) and on 3.10 at the floors
+
+### Results Review - 2026-12-18
+- Out of scope, next: an `[endpoint]` table so the assistant (and later the
+  Learn-only runtime) can reach a proxy without any key in the build.
+
 ## Task: sphinx-ai-learn-template v1.0.0 — clone-and-run template for `_sphinx_ai_learn`
 
 ### Context

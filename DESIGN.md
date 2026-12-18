@@ -44,6 +44,7 @@ time. No second content format: canonical JSON stays the only authoring source.
 | I7 | One process, one stack root | upstream `check_namespace`; `resolve_stack` refuses a second `_sphinx_ext` |
 | I8 | Declared dependency floors are tested floors | `constraints-min.txt` CI leg |
 | I9 | Misconfiguration fails before the build with the fix in the message | `site.toml` schema, member, theme, media checks |
+| I10 | Every profile vendors, installs and builds strictly as documented | `requirements/<profile>.txt` == `FEATURE_REQUIREMENTS`, floors pinned in `constraints-min.txt`; a network test per profile re-vendors and builds |
 
 ### Failure modes and their handling
 
@@ -57,6 +58,7 @@ time. No second content format: canonical JSON stays the only authoring source.
 | Windows checkout rewrites line endings | `.gitattributes` `-text` on vendor, lock, JSON | hashes stay valid |
 | Stale publication file | upstream `base_revision` check | refused, nothing written |
 | Theme missing | `find_spec` before Sphinx starts | install hint |
+| Profile packages missing | `find_spec` before Sphinx starts (`check_requirements`) | names `requirements/<profile>.txt` |
 
 ## 3. Decisions
 
@@ -110,6 +112,10 @@ publication files that a test replays byte for byte.
     pointed at fragment pages; on 7.3.7, zero (F4).
   * `jinja2>=3.1.6`: security floor (CVE-2025-27516).
   * `pyyaml` in the media profile: F6.
+  * `markdownify>=1.0` in the assistant profile: on Sphinx 7.3.7, 0.11.6 and
+    0.14.1 wrote different Markdown for all 122 pages (0.11.6 leaked page
+    metadata into it); 1.0.0 matched 1.2.4 on every page apart from whitespace (F10).
+    `beautifulsoup4>=4.9`: 4.9.3 gave the same 122 pages as 4.15.0.
 * Python 3.10–3.13 tested. Note: Sphinx 9.1 needs Python ≥ 3.12 and 9.2 needs
   ≥ 3.13, so older Pythons resolve older Sphinx automatically.
 
@@ -169,6 +175,7 @@ Paths are relative to `scikitplot/_externals/_sphinx_ext/` at commit
 | F7 | Low | Five `_sphinx_ai_learn` tests read the sibling `_sphinxcontrib_youtube` sources and fail (instead of skipping) when that optional member is absent | `_sphinx_ai_learn/tests/test___init__.py:117, 142, 178` | Move them to the youtube suite or `pytest.skip` when absent |
 | F8 | Low | The stack-root `conftest.py` imports the outer `scikitplot.logging`, so the standalone `_sphinx_ext` root that the README documents cannot load it | `conftest.py:44` | Guard the import or move the fixture |
 | F9 | Info | Drafts cannot set `related`, and the real catalogue's relation graph is fully connected (every topic reaches 42 of 50 subjects), so no subset of the real tree can be copied without rewriting relations | `_sphinx_ai_learn/_publication.py` (`record_from_draft`) | Consider an `update-relations` publication operation |
+| F10 | Medium | The `ai-assistant` extra declares `markdownify` with no floor, and the assistant profile also needs `_sphinx_feedback` declared: its proxy imports it conditionally. Without `bs4` and `markdownify` the assistant warns (no `page.md`, no `llms.txt`), so `-W` builds fail; 0.x `markdownify` writes different Markdown | `libs/sphinx-ext/pyproject.toml` (`ai-assistant`); `_sphinx_ai_assistant/__init__.py` (`MarkdownConverter` import); `_sphinx_ai_assistant/_hf_spaces_proxy/app.py` (feedback imports) | Declare `markdownify>=1.0`; the template ships `requirements/assistant.txt` and excludes `_sphinx_feedback` |
 
 ## 9. How I would run this process (capabilities, skills, logic, flow)
 

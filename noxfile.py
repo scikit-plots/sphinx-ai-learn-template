@@ -92,7 +92,14 @@ def live(session: nox.Session) -> None:
 @nox.session
 def tests(session: nox.Session) -> None:
     """Run the test suite on the current Python with the newest dependencies."""
-    session.install("-r", "requirements/dev.txt", "-r", "requirements/media.txt")
+    session.install(
+        "-r",
+        "requirements/dev.txt",
+        "-r",
+        "requirements/media.txt",
+        "-r",
+        "requirements/assistant.txt",
+    )
     session.run("python", "-m", "pytest", *session.posargs)
 
 
@@ -104,6 +111,8 @@ def tests_min(session: nox.Session) -> None:
         "requirements/dev.txt",
         "-r",
         "requirements/media.txt",
+        "-r",
+        "requirements/assistant.txt",
         "-c",
         "requirements/constraints-min.txt",
     )

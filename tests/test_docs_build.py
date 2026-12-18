@@ -160,11 +160,12 @@ def test_media_profile_vendors_and_builds_youtube_records(repo_copy, tmp_path):
     minimal = (
         "optional = []\n"
         "exclude-conditional = [\n"
-        '  "_sphinx_ai_assistant",\n  "_sphinx_gallery_grid",\n  "_sphinxcontrib_youtube",\n]'
+        '  "_sphinx_ai_assistant",\n  "_sphinx_feedback",\n'
+        '  "_sphinx_gallery_grid",\n  "_sphinxcontrib_youtube",\n]'
     )
     media = (
         'optional = ["_sphinx_gallery_grid", "_sphinxcontrib_youtube"]\n'
-        'exclude-conditional = ["_sphinx_ai_assistant"]'
+        'exclude-conditional = ["_sphinx_ai_assistant", "_sphinx_feedback"]'
     )
     assert minimal in text
     pyproject.write_text(text.replace(minimal, media), encoding="utf-8")
@@ -177,3 +178,32 @@ def test_media_profile_vendors_and_builds_youtube_records(repo_copy, tmp_path):
     assert "youtube" in (tmp_path / "html" / "learn-ai" / "videos" / "index.html").read_text(
         encoding="utf-8"
     )
+
+
+@pytest.mark.network
+def test_assistant_profile_vendors_and_builds_its_markdown(repo_copy, tmp_path):
+    """Switch to the assistant profile, re-vendor the locked commit, build strictly."""
+    if any(importlib.util.find_spec(name) is None for name in ("bs4", "markdownify")):
+        pytest.skip("assistant profile needs requirements/assistant.txt")
+    pyproject = repo_copy / "pyproject.toml"
+    text = pyproject.read_text(encoding="utf-8")
+    minimal = (
+        "optional = []\n"
+        "exclude-conditional = [\n"
+        '  "_sphinx_ai_assistant",\n  "_sphinx_feedback",\n'
+        '  "_sphinx_gallery_grid",\n  "_sphinxcontrib_youtube",\n]'
+    )
+    assistant = (
+        'optional = ["_sphinx_ai_assistant"]\n'
+        "exclude-conditional = [\n"
+        '  "_sphinx_feedback",\n  "_sphinx_gallery_grid",\n  "_sphinxcontrib_youtube",\n]'
+    )
+    assert minimal in text
+    pyproject.write_text(text.replace(minimal, assistant), encoding="utf-8")
+    synced = run_tool(repo_copy, "tools/sphinx_ext_vendor.py", "sync")
+    assert synced.returncode == 0, synced.stderr
+    set_site_option(repo_copy, 'runtime = "none"', 'runtime = "assistant"')
+    result = sphinx_build(repo_copy, tmp_path)
+    assert result.returncode == 0, result.stdout + result.stderr
+    html = tmp_path / "html"
+    assert (html / "index.md").is_file() and (html / "llms.txt").is_file()

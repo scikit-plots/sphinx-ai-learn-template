@@ -27,6 +27,7 @@ try:
     SITE = learn_site.load_site_config(REPO / "site.toml")
     STACK = learn_site.resolve_stack(REPO, SITE.stack_source)
     learn_site.check_members(STACK, media=SITE.media, runtime=SITE.runtime)
+    learn_site.check_requirements(media=SITE.media, runtime=SITE.runtime)
     learn_site.check_theme(SITE.theme)
 except learn_site.SiteConfigError as exc:  # one clean line instead of a traceback
     raise ConfigError(str(exc)) from exc
