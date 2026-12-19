@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Vendored stack locked to scikit-plots 877e2502: the studios' model picker enables when
+  the proxy's models arrive, so they can be chosen. Before, with `runtime = "endpoint"`,
+  both picker buttons stayed disabled, because the picker decided at page load (before
+  the proxy answered) that there was nothing to choose. Without a Model Configuration
+  dialog, the main button now opens the model menu.
 - The beginner and Nebius guides open real models from the Space's status page
   (sign in under Owner, click 15-60 minutes, read the risk-coloured settings) instead of
   a command; `curl` stays as the fallback for older proxies.
