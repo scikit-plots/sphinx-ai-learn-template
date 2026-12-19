@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Vendored stack locked to scikit-plots 8d9e843d: with `runtime = "endpoint"` and
+  `models = []`, the studios list the proxy's live models (the runtime read the catalog
+  from the wrong place in the proxy's status document, so only stub models showed).
 - `tools/proxy_check.py` reports the proxy's billed-access policy (row `access`:
   standby, daily cap, Origin rule). The guides document the owner window
   (`PROXY_ADMIN_TOKEN`, `PAID_ACCESS_MODE`), the daily cap and cheap-model lists, with
