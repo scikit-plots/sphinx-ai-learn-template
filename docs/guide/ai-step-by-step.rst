@@ -225,9 +225,22 @@ Part 5: real AI answers with Nebius
         - a long random password only you know (at least 32 characters, many
           different ones). A password manager can generate one.
 
-   Then switch real models on for, say, 60 minutes (``0`` switches them off at
-   once). This is the one command in this guide; any computer with ``curl``
-   works, or ask someone who has one:
+   Then switch real models on, all in the browser:
+
+   a. Open your Space's address (``https://<your-proxy>.hf.space``). You see a
+      status page: each studio, and **Real models: standby**.
+   b. Under **Owner**, paste your ``PROXY_ADMIN_TOKEN`` and click **Sign in**.
+      The page keeps it in memory only; reloading the page forgets it.
+   c. Click **60 min** (or 15, 30, 45). The state becomes *active* and shows
+      the minutes left; **Close now** pauses real models again at once. They
+      also pause by themselves when the time is up.
+   d. Below the buttons, **Settings** lists anything risky in red or orange
+      (for example a missing daily cap). Tick *show all settings* to see
+      every row; **Usage** and **Recent events** show what was used.
+
+   If your Space still shows plain JSON, it runs an older proxy: copy the
+   ``_hf_spaces_proxy`` folder from scikit-plots again (Part 2, step 4), or
+   use this one command from any computer with ``curl``:
 
    .. code-block:: bash
 
@@ -273,7 +286,12 @@ If something does not work
    * - Studios say the **daily budget is used up**
      - ``PAID_REQUESTS_PER_DAY`` was reached; it resets within 24 hours. Test
        (``stub/...``) models keep working.
-   * - Your own command gets **429 locked**
+   * - The Space page says **Owner token required** after Sign in
+     - The token you pasted differs from the ``PROXY_ADMIN_TOKEN`` secret
+       (copy it again, without spaces), or the secret is shorter than 32
+       characters or too simple, so the Space ignores it: its log names
+       ``PROXY_ADMIN_TOKEN_TOO_SHORT`` or ``..._TOO_SIMPLE``.
+   * - Your own command or the Space page gets **429 locked**
      - Someone sent many wrong passwords. Restart the Space from its
        **Settings**; that clears the lock.
    * - The build fails with ``must be an https:// URL``
