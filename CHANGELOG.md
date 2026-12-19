@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The beginner and Nebius guides open real models from the Space's status page
+  (sign in under Owner, click 15-60 minutes, read the risk-coloured settings) instead of
+  a command; `curl` stays as the fallback for older proxies.
 - Vendored stack locked to scikit-plots 8d9e843d: with `runtime = "endpoint"` and
   `models = []`, the studios list the proxy's live models (the runtime read the catalog
   from the wrong place in the proxy's status document, so only stub models showed).

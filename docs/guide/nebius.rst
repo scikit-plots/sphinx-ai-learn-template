@@ -52,10 +52,11 @@ For users: connect a site in five steps
       PAID_REQUESTS_PER_DAY=300                 # optional hard cap for the whole Space
       ALLOWED_MODELS=<cheap ids>                # optional: only these models
 
-   Real models start **paused** (standby): open them for N minutes with
-   ``POST /admin/paid-access {"minutes": N}`` and the ``PROXY_ADMIN_TOKEN``
-   bearer, or set ``PAID_ACCESS_MODE=open`` together with a daily cap. Stub
-   models always work. :doc:`ai-step-by-step` shows the exact command.
+   Real models start **paused** (standby). Open the Space in a browser, sign
+   in under **Owner** with ``PROXY_ADMIN_TOKEN`` and click 15-60 minutes (or
+   ``POST /admin/paid-access {"minutes": N}`` with that bearer), or set
+   ``PAID_ACCESS_MODE=open`` together with a daily cap. Stub models always
+   work. :doc:`ai-step-by-step` walks through it.
 
    ``BACKEND_URL`` is the **chat route**, not the API base: the proxy posts to
    it exactly. ``BACKEND_MODEL_CATALOG=live`` makes the proxy accept the models
