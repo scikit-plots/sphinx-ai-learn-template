@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Vendored stack locked to scikit-plots 787ef663, which brings: the studios' context tabs
+  show what is required, missing or ready (scikit-plots#1230); the Advanced options summary
+  shows its chevron again (#1229); toctree entries may be external `https` links (#1221);
+  relative-path checks refuse Windows roots and drives (#1222). 10 of the 115 vendored
+  files change; none is added or removed.
 - Vendored stack locked to scikit-plots 877e2502: the studios' model picker enables when
   the proxy's models arrive, so they can be chosen. Before, with `runtime = "endpoint"`,
   both picker buttons stayed disabled, because the picker decided at page load (before
