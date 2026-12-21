@@ -58,7 +58,7 @@ copier.yml, site.toml.copier  optional generator + `copier update` for derived s
 | Cite a source | `python tools/learn_content.py cite --record ID --section summary --source ID --locator "..."` |
 | Apply a reviewed publication | `python tools/learn_content.py apply file.json [--dry-run]` |
 | Verify vendored code | `python tools/sphinx_ext_vendor.py check` |
-| Update vendored code | `python tools/sphinx_ext_vendor.py sync --upgrade` |
+| Update vendored code | `python tools/sphinx_ext_vendor.py sync --upgrade`, or one click: **Actions > Vendor upstream > Run workflow** (optional `ref`: a scikit-plots branch, tag or commit), which tests the result and opens a PR |
 | Everything CI checks | `make check` · `nox` |
 
 ## Profiles: small to large
@@ -94,6 +94,20 @@ stub models, Read the Docs + Space + Nebius, and local work:
 | `vendored` (default) | always, unless you have a reason not to: offline, pinned, minimal |
 | `installed` | you prefer packages: `pip install scikit-plots-skinny scikit-plots-sphinx-ext` (nightly index: `https://pypi.anaconda.org/scikit-plots-wheels-staging-nightly/simple`) plus `requirements/docs.txt` |
 | `/abs/path/to/scikitplot/_externals/_sphinx_ext` | you are developing the extension itself |
+
+### Keeping the vendored code current
+
+`vendor/` follows [scikit-plots](https://github.com/scikit-plots/scikit-plots) together with
+[learn](https://github.com/scikit-plots/learn) and the AI proxy Space
+[scikit-plots/ai](https://huggingface.co/spaces/scikit-plots/ai). In scikit-plots, the workflow
+**CD 📚 Docs stack** shows which scikit-plots commit each of them runs (`status`), starts this
+repository's **Vendor upstream** at a chosen commit (`propose`), and deploys the Space once
+this repository and learn are current (`deploy`). From a scikit-plots checkout, the same table:
+`python tools/maint_tools/docs_stack_status.py`. Update-day steps and troubleshooting:
+[the docs stack guide](https://github.com/scikit-plots/scikit-plots/blob/main/maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/README.md#the-docs-stack-update-deploy-track).
+
+A clone of this template runs **Vendor upstream** the same way (weekly, or by hand); it never
+needs the scikit-plots workflows.
 
 ## Supported versions (tested, not assumed)
 
