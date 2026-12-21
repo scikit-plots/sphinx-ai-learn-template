@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The README says how `vendor/` stays current with scikit-plots, learn and the AI proxy Space
+  (the **CD 📚 Docs stack** workflow in scikit-plots and `docs_stack_status.py`), and the
+  troubleshooting page covers the **Vendor upstream** workflow's three common stops.
 - The `Vendor upstream` workflow takes an optional `ref` when run by hand: a scikit-plots
   branch, tag or commit to vendor exactly that (for example the commit of a coordinated
   cutover). Empty keeps the old behaviour, following `[tool.sphinx-ext-vendor].ref`. The ref
