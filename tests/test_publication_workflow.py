@@ -45,7 +45,11 @@ FAKE_GH = """#!/usr/bin/env bash
 printf '%s\\n' "$*" >> "$FAKE_GH_LOG"
 case "$1 $2" in
   "pr list") printf '%s\\n' "${FAKE_GH_PR_LIST:-}" ;;
-  "pr create") echo "https://github.com/example/site/pull/7" ;;
+  "pr create")
+    for ((i = 1; i <= $#; i++)); do
+      if [ "${!i}" = "--body-file" ]; then j=$((i + 1)); cp "${!j}" "$FAKE_GH_BODY"; fi
+    done
+    echo "https://github.com/example/site/pull/7" ;;
   "auth setup-git") ;;
   *) echo "unexpected gh call: $*" >&2; exit 2 ;;
 esac
@@ -70,7 +74,7 @@ class Runner:
         gh.write_text(FAKE_GH, encoding="utf-8")
         gh.chmod(gh.stat().st_mode | stat.S_IEXEC)
         (self.bin / "python").symlink_to(sys.executable)
-        self.gh_log = tmp / "gh.log"
+        self.gh_log, self.body = tmp / "gh.log", tmp / "pr-body.md"
         self.gh_log.touch()
         self.gh_pr_list = ""
         self.needs: dict[str, str] = {}
@@ -134,6 +138,7 @@ class Runner:
                 "GITHUB_STEP_SUMMARY": str(files["step_summary"]),
                 "FAKE_GH_LOG": str(self.gh_log),
                 "FAKE_GH_PR_LIST": self.gh_pr_list,
+                "FAKE_GH_BODY": str(self.body),
                 "HOME": str(self.tmp / "home"),
                 "GIT_CONFIG_NOSYSTEM": "1",
                 **extra_env,
@@ -184,11 +189,15 @@ class Runner:
                 check=True,
             )
         elif uses.startswith("actions/upload-artifact@"):
-            shutil.copyfile(temp / "publication.patch", self.tmp / "artifact.patch")
+            # Upload exactly what `path:` names: a folder, or a single file.
+            source = Path(self._expand(with_["path"], outputs, temp))
+            if source.is_dir():
+                shutil.copytree(source, self.tmp / "artifact")
+            else:
+                (self.tmp / "artifact").mkdir()
+                shutil.copyfile(source, self.tmp / "artifact" / source.name)
         elif uses.startswith("actions/download-artifact@"):
-            target = Path(self._expand(with_["path"], outputs, temp))
-            target.mkdir(parents=True)
-            shutil.copyfile(self.tmp / "artifact.patch", target / "publication.patch")
+            shutil.copytree(self.tmp / "artifact", Path(self._expand(with_["path"], outputs, temp)))
         elif not uses.startswith("actions/setup-python@"):
             raise AssertionError(f"the test does not emulate {uses}")
 
@@ -280,6 +289,24 @@ def test_a_request_becomes_one_draft_pull_request_of_canonical_json(tmp_path, si
     (create,) = [c for c in runner.gh_calls() if c.startswith("pr create")]
     assert "--draft" in create and "--base main" in create and f"--head {branch}" in create
     assert "[AI Learn draft] Bayesian Regression" in create
+    assert "None: the catalog is still at" in runner.body.read_text(encoding="utf-8")
+
+
+def test_the_draft_lists_what_changed_since_it_was_generated(tmp_path, site):
+    origin, revision = site
+    clone = tmp_path / "editor"
+    _git(tmp_path, "clone", "-q", str(origin), str(clone))
+    page = clone / "docs" / "learn-ai" / "index.json"
+    data = json.loads(page.read_text(encoding="utf-8"))
+    data["title"] = str(data.get("title", "Learn")) + " (edited after the draft)"
+    page.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    _git(clone, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "edit")
+    _git(clone, "push", "-q", "origin", "HEAD:main")
+    runner, _ = _runner(tmp_path / "run", origin, _request(revision))
+    plan, draft = runner.publish()
+    assert plan["ok"] and draft["ok"], plan["error"] + (draft or {}).get("error", "")
+    body = runner.body.read_text(encoding="utf-8")
+    assert f"Generated against `{revision}`" in body and "index.json (changed)" in body
 
 
 def test_a_request_with_a_review_already_does_nothing(tmp_path, site):
@@ -327,7 +354,7 @@ def test_the_write_job_refuses_a_patch_outside_canonical_json(tmp_path, site):
     runner, _ = _runner(tmp_path, origin, _request(revision))
     plan = runner.run("plan")
     assert plan["ok"], plan["error"]
-    patch = tmp_path / "artifact.patch"
+    patch = tmp_path / "artifact" / "publication.patch"
     patch.write_text(
         "diff --git a/tools/evil.py b/tools/evil.py\nnew file mode 100644\n"
         "--- /dev/null\n+++ b/tools/evil.py\n@@ -0,0 +1 @@\n+print('x')\n",

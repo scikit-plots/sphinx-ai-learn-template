@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- A publication's draft pull request says what changed in the catalog since the draft was
+  generated (records and sections added, changed or deleted, from git history), so the
+  reviewer can check the draft against it. New `learn_content.py drift --base-revision`;
+  outside a git checkout it says so instead of guessing, and the workflow never blocks a
+  publication on it.
 - AI Learn publications open **draft** pull requests in this repository: the new workflow
   **AI Learn reviewed publication** authenticates the proxy's request, plans it through
   `tools/learn_content.py`, changes only canonical JSON under `docs/<content_root>`, proves

@@ -25,6 +25,8 @@ Subcommands
                  that ID names (its SHA-256), as the publication workflow does.
 ``root``         Print the content root relative to the repository (for scripts
                  and the publication workflow's path guards).
+``drift``        Say what changed in the catalog since a draft's revision (records
+                 and sections added, changed, deleted), from git history.
 
 Notes
 -----
@@ -99,6 +101,7 @@ class Upstream:
         self.materialize = importlib.import_module(base + "._materialize")
         self.publication = importlib.import_module(base + "._publication")
         self.request = importlib.import_module(base + "._publication_request_cli")
+        self.drift = importlib.import_module(base + "._publication_drift_cli")
         self.schema = importlib.import_module(base + "._schema")
         self.error = self.schema.LearnValidationError
 
@@ -428,6 +431,24 @@ def cmd_apply(up: Upstream, root: Path, args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_drift(up: Upstream, root: Path, args: argparse.Namespace) -> int:
+    """Print what changed since ``--base-revision`` (Markdown, or JSON with ``--json``)."""
+    try:
+        prefix = root.resolve().relative_to(REPO.resolve()).as_posix()
+    except ValueError:
+        raise ContentError(f"content root {root} is outside the repository") from None
+    try:
+        doc = up.drift.drift(REPO, prefix, args.base_revision, max_commits=args.max_commits)
+    except up.drift.DriftError as exc:
+        raise ContentError(str(exc)) from None
+    print(
+        json.dumps(doc, indent=2, sort_keys=True) if args.json else up.drift.markdown(doc), end=""
+    )
+    if args.json:
+        print()
+    return EXIT_OK
+
+
 def cmd_root(up: Upstream, root: Path, args: argparse.Namespace) -> int:
     """Print the content root as a POSIX path relative to the repository."""
     try:
@@ -502,6 +523,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("root", help="print the content root relative to the repository")
     p.set_defaults(func=cmd_root)
+
+    p = sub.add_parser("drift", help="what changed in the catalog since a draft's revision")
+    p.add_argument("--base-revision", required=True, help="the draft's tree- revision")
+    p.add_argument("--max-commits", type=int, default=200, help="content commits to search")
+    p.add_argument("--json", action="store_true", help="print the drift document")
+    p.set_defaults(func=cmd_drift)
     return parser
 
 
