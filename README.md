@@ -94,7 +94,8 @@ repository's **AI Learn reviewed publication** workflow
 (`.github/workflows/ai-learn-publish.yml`). It authenticates the request (its SHA-256 is
 its ID), plans it with the vendored planner through `tools/learn_content.py apply`, changes
 only canonical JSON under `docs/<content_root>`, checks that the tree still validates and
-materializes deterministically, and opens a **draft** pull request. Nothing is published until
+materializes deterministically, and opens a **draft** pull request that lists what changed in
+the catalog since the draft was generated (`learn_content.py drift`). Nothing is published until
 a maintainer marks the draft ready and merges it; closing it discards that request for good.
 The same request always lands on the same branch, so a retry never opens a second review.
 

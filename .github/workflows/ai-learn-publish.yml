@@ -85,6 +85,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0  # the drift list reads past commits
           ref: ${{ github.event.repository.default_branch }}
 
       - name: Stop on a request that was already reviewed
@@ -153,6 +154,20 @@ jobs:
           python tools/learn_content.py validate
           python tools/learn_content.py materialize --check
 
+      - name: List what changed in the catalog since the draft was generated
+        if: steps.terminal.outputs.done != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/handover"
+          base="$(python -c 'import json,os; print(json.load(open(os.path.join(os.environ["RUNNER_TEMP"], "request.json"))).get("base_revision",""))')"
+          # The drift list informs the reviewer; it never blocks a publication.
+          if ! python tools/learn_content.py drift --base-revision "$base" \
+               > "$RUNNER_TEMP/handover/drift.md" 2> "$RUNNER_TEMP/drift.err"; then
+            printf '### Catalog changes since this draft was generated\n\nNot available: %s\n' \
+              "$(head -c 300 "$RUNNER_TEMP/drift.err")" > "$RUNNER_TEMP/handover/drift.md"
+          fi
+          cat "$RUNNER_TEMP/handover/drift.md" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Hand over the change as a patch
         if: steps.terminal.outputs.done != 'true'
         env:
@@ -165,8 +180,8 @@ jobs:
             echo "::error::the publication changed files outside ${PREFIX}/*.json: $outside"; exit 1
           fi
           git add -A -- "$PREFIX"
-          git diff --cached --binary > "$RUNNER_TEMP/publication.patch"
-          if [ ! -s "$RUNNER_TEMP/publication.patch" ]; then
+          git diff --cached --binary > "$RUNNER_TEMP/handover/publication.patch"
+          if [ ! -s "$RUNNER_TEMP/handover/publication.patch" ]; then
             echo "::error::the request produced no change"; exit 1
           fi
           git diff --cached --name-only | sed 's/^/- `/; s/$/`/' >> "$GITHUB_STEP_SUMMARY"
@@ -192,8 +207,8 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.terminal.outputs.done != 'true'
         with:
-          name: publication-patch
-          path: ${{ runner.temp }}/publication.patch
+          name: publication-handover
+          path: ${{ runner.temp }}/handover/
           retention-days: 1
           if-no-files-found: error
 
@@ -218,13 +233,13 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: publication-patch
-          path: ${{ runner.temp }}/patch
+          name: publication-handover
+          path: ${{ runner.temp }}/handover
 
       - name: Apply the patch only if it touches canonical JSON alone
         run: |
           set -euo pipefail
-          patch="$RUNNER_TEMP/patch/publication.patch"
+          patch="$RUNNER_TEMP/handover/publication.patch"
           if ! printf '%s' "$PREFIX" | grep -Eq '^docs/[A-Za-z0-9][A-Za-z0-9._/-]*$' \
              || printf '%s' "$PREFIX" | grep -q '\.\.'; then
             echo "::error::unexpected content root: $PREFIX"; exit 1
@@ -282,6 +297,8 @@ jobs:
           - Checked: request authenticated by its SHA-256, planned by the vendored AI Learn planner against the current catalog, tree validated, materialized twice with no difference
 
           This pull request is a **draft**: nothing is published. To publish it, review the content and its sources, mark it ready for review, and merge. To discard it, close it; the same request will then not be reopened.
+
           EOF
+          cat "$RUNNER_TEMP/handover/drift.md" >> "$RUNNER_TEMP/body.md"
           url="$(gh pr create --draft --base "$BASE_BRANCH" --head "$BRANCH" --title "${TITLE:-[AI Learn draft] publication}" --body-file "$RUNNER_TEMP/body.md")"
           echo "Draft pull request: $url" >> "$GITHUB_STEP_SUMMARY"

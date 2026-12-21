@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -260,3 +261,18 @@ def test_apply_refuses_empty_or_oversized_requests(repo_copy, tmp_path, size):
     result = tool(repo_copy, "apply", str(request), "--request-id", request_id)
     assert result.returncode == 1
     assert "empty or larger than" in result.stderr
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
+def test_drift_reads_git_history_and_refuses_a_bad_revision(repo_copy):
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
+    outside = tool(repo_copy, "drift", "--base-revision", "tree-" + "0" * 16)
+    assert outside.returncode == 1 and "git" in outside.stderr  # no history, no guess
+    for args in (["init", "-q", "-b", "main"], ["add", "-A"], ["commit", "-qm", "seed"]):
+        subprocess.run([*git, *args], cwd=repo_copy, check=True, capture_output=True)
+    revision = json.loads(tool(repo_copy, "validate", "--json").stdout)["revision"]
+    current = tool(repo_copy, "drift", "--base-revision", revision)
+    assert current.returncode == 0, current.stderr
+    assert f"None: the catalog is still at `{revision}`" in current.stdout
+    bad = tool(repo_copy, "drift", "--base-revision", "tree-abc")
+    assert bad.returncode == 1 and "--base-revision" in bad.stderr
