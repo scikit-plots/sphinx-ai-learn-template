@@ -64,7 +64,7 @@
     "_sphinx_ai_learn/_schema.py": "sha256:fc57e944ba84e498a0fd471d24648f855aef0599a86a64e5ef2944a6aa95a9f0",
     "_sphinx_ai_learn/_sphinx.py": "sha256:b4c65effa4f5632b592ed9ef96035f6f92ba400f280a83c6c3aba8c8c4283710",
     "_sphinx_ai_learn/_static/ai-learn.css": "sha256:7f67a902876b521d08aef9d43211ca3d9605ac5a163e3db7267817d225d74e6b",
-    "_sphinx_ai_learn/_static/ai-learn.js": "sha256:c6bfffa4e800bf688d39fc356c3fa50dde707e07c574f21d08d93a5733cdb839",
+    "_sphinx_ai_learn/_static/ai-learn.js": "sha256:d5b3537a98a42b4e01ad867bef58e51d204e00b1f9cd24c611b47c39c7a3d077",
     "_sphinx_ai_learn/_static/audio-generation.js": "sha256:3b9eec2a47abf803910d843a86e6035e358ff51983d087fc9d9fa7277aaabf38",
     "_sphinx_ai_learn/_static/document-generation.js": "sha256:15feed8df606553d0c9f381a489f2923f4fce21c6e00891e18cf1ad7f4ce2480",
     "_sphinx_ai_learn/_static/endpoint-runtime.js": "sha256:96edac471c8b76b581784e82ee2e280d698da2e278bd32a973d18b0e7b900c4b",
@@ -79,8 +79,8 @@
     "_sphinx_ai_learn/_static/section-generation.js": "sha256:ae69b8d91799d9de014be6efe387b96e5d25dfc9ec082749011b6af66896d8c5",
     "_sphinx_ai_learn/_static/text-generation-ui.js": "sha256:4e5b02f8d9c7fc5f4e5ad789162d48e3a08316bd2e91fc9cdd7ae5646ff516d9",
     "_sphinx_ai_learn/_static/topic.css": "sha256:19e2d015b42a8e5bba47449aa3defd5994d8c8634447fd0c12b28514147e730a",
-    "_sphinx_ai_learn/_static/topic.js": "sha256:44958cc3c2ffdc182942e83515b9466458928e02e7228da03b7a74367d25e194",
-    "_sphinx_ai_learn/_static/video-generation.js": "sha256:ba39bccef25b257dd911f57c0983b6d5ab38a02d8fe08d6eed7267de18bf1db8",
+    "_sphinx_ai_learn/_static/topic.js": "sha256:d40e37df2404e0611f4663c96d27611e4eb8b39b82a2c5fd32cb28504f01e455",
+    "_sphinx_ai_learn/_static/video-generation.js": "sha256:7c08b2fcffa4cd97402598958bde55b97895ae273c0c570e8786a5c5facd694e",
     "_sphinx_ai_learn/_static/whiteboard-generation.js": "sha256:7f0a1372a2c116f5ba8571254fbcfecbf438cead88c760b0859704875354f713",
     "_sphinx_ai_learn/_templates/learn/ai-lens-profile.html": "sha256:427856167b7c5edb9212a4abd5ca800a25388c989058b7d4a797b55e38d8596b",
     "_sphinx_ai_learn/_templates/learn/audio-generation.html": "sha256:1086dd8eae51e3929001a17a3d8046044921019718e8189892f1de51a5d4673c",
@@ -213,12 +213,12 @@
   },
   "schema": "sphinx-ext-vendor.lock.v1",
   "source": {
-    "commit": "787ef66395955384b0eda9805920797f561ddc46",
+    "commit": "574cabf8ffe7e4fc20371f52869af298e20024f7",
     "dirty": false,
     "ref": "main",
     "repository": "https://github.com/scikit-plots/scikit-plots.git",
     "subdir": "scikitplot/_externals/_sphinx_ext"
   },
   "tool_version": "1.0.0",
-  "tree_digest": "sha256:9c53449e2949723cbff833ddf4885783df0bf24f7194c6d7a777b73d8fda2c3f"
+  "tree_digest": "sha256:50a5f37cc92103742863ab1eb4e7b4588e32f43d85500f9d417dc75caf33421d"
 }
