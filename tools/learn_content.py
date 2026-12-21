@@ -21,6 +21,10 @@ Subcommands
 ``cite``         Attach a Source citation to a section of a record.
 ``apply``        Apply a reviewed publication file (``learn.publication.v2``
                  or a browser hand-off ``learn.publication-request.v1``).
+                 ``--request-id`` first proves the file is exactly the request
+                 that ID names (its SHA-256), as the publication workflow does.
+``root``         Print the content root relative to the repository (for scripts
+                 and the publication workflow's path guards).
 
 Notes
 -----
@@ -49,9 +53,11 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import hashlib
 import importlib
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -66,6 +72,11 @@ import learn_site  # noqa: E402  -- template helper, path set above
 
 EXIT_OK = 0
 EXIT_ERROR = 1
+
+#: A publication request ID: the SHA-256 of the request's exact bytes.
+REQUEST_ID = re.compile(r"[0-9a-f]{64}")
+#: Largest request the GitHub workflow input accepts (with envelope room).
+MAX_REQUEST_BYTES = 60_000
 
 
 class ContentError(Exception):
@@ -367,9 +378,36 @@ def cmd_cite(up: Upstream, root: Path, args: argparse.Namespace) -> int:
     return _publish(up, root, [operation], dry_run=args.dry_run)
 
 
+def check_request_id(raw: bytes, request_id: str) -> None:
+    """
+    Prove that request bytes are exactly the request an ID names.
+
+    Parameters
+    ----------
+    raw : bytes
+        The request file's bytes, as received.
+    request_id : str
+        64 lowercase hex characters: the SHA-256 of ``raw``.
+
+    Raises
+    ------
+    ContentError
+        If the ID is malformed, the bytes are empty or larger than
+        :data:`MAX_REQUEST_BYTES`, or their SHA-256 differs.
+    """
+    if not REQUEST_ID.fullmatch(request_id):
+        raise ContentError("--request-id: expected 64 lowercase hex characters")
+    if not raw or len(raw) > MAX_REQUEST_BYTES:
+        raise ContentError(f"request is empty or larger than {MAX_REQUEST_BYTES} bytes")
+    if hashlib.sha256(raw).hexdigest() != request_id:
+        raise ContentError("request bytes do not match --request-id")
+
+
 def cmd_apply(up: Upstream, root: Path, args: argparse.Namespace) -> int:
     """Apply a reviewed publication or a browser publication request."""
     raw = Path(args.file).read_bytes()
+    if args.request_id is not None:
+        check_request_id(raw, args.request_id)
     try:
         document = json.loads(raw)
     except ValueError as exc:
@@ -387,6 +425,15 @@ def cmd_apply(up: Upstream, root: Path, args: argparse.Namespace) -> int:
         )
     result = apply_plan(root, plan, dry_run=args.dry_run)
     _report(result, dry_run=args.dry_run, revision=plan["revision"])
+    return EXIT_OK
+
+
+def cmd_root(up: Upstream, root: Path, args: argparse.Namespace) -> int:
+    """Print the content root as a POSIX path relative to the repository."""
+    try:
+        print(root.resolve().relative_to(REPO.resolve()).as_posix())
+    except ValueError:
+        raise ContentError(f"content root {root} is outside the repository") from None
     return EXIT_OK
 
 
@@ -447,7 +494,14 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("apply", help="apply a reviewed publication JSON file")
     p.add_argument("file")
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument(
+        "--request-id",
+        help="refuse unless the file's SHA-256 is this ID (publication workflow)",
+    )
     p.set_defaults(func=cmd_apply)
+
+    p = sub.add_parser("root", help="print the content root relative to the repository")
+    p.set_defaults(func=cmd_root)
     return parser
 
 

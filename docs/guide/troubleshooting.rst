@@ -35,6 +35,20 @@ in the message itself.
      - A pull request opened with ``GITHUB_TOKEN`` starts no other workflow (a
        GitHub rule); the run already ran the tests and the strict build. Close and
        reopen the pull request to run CI on it.
+   * - **Publish** in a studio says the publication was queued, but no draft
+       pull request appears
+     - Open Actions > **AI Learn reviewed publication**. ``GitHub Actions is not
+       permitted to create or approve pull requests``: enable that setting (as
+       for Vendor upstream). No run at all: the proxy's site profile does not
+       name this repository, or its credential lacks Actions read/write here
+       (**Run workflow** with operation ``test`` checks the connection).
+   * - ``a review of this exact request was closed without merging``
+     - Expected: closing a draft discards that request for good. Regenerate or
+       edit the draft in the studio; a changed request gets a new ID and branch.
+   * - ``the patch must change only docs/.../*.json`` or ``changed files outside``
+     - The publication touched something other than canonical JSON, so nothing
+       was pushed. Report it with the run link; it is a planner defect, not
+       content to fix by hand.
    * - ``undeclared conditional dependencies``
      - Upstream added an optional member. Add it to ``optional`` or
        ``exclude-conditional`` in ``pyproject.toml``.
