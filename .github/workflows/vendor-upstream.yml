@@ -4,12 +4,24 @@
 # run the full test suite, and open ONE pull request with the new lock. Nothing
 # is merged automatically: a maintainer reviews the vendored diff like any code.
 # Requires: Settings > Actions > "Allow GitHub Actions to create pull requests".
+#
+# One click: Actions > Vendor upstream > Run workflow. Leave "ref" empty to
+# follow [tool.sphinx-ext-vendor].ref (main), or give a scikit-plots branch,
+# tag or commit to vendor exactly that (for example a coordinated cutover).
+# A pull request opened by this workflow does not start other workflows
+# (GitHub's rule for GITHUB_TOKEN), which is why it tests the candidate itself.
 name: Vendor upstream
 
 on:
   schedule:
     - cron: "41 5 * * 3"
   workflow_dispatch:
+    inputs:
+      ref:
+        description: "scikit-plots branch, tag or commit (empty: the configured ref)"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -33,7 +45,30 @@ jobs:
         with:
           python-version: "3.13"
       - name: Re-resolve the upstream ref and re-vendor
-        run: python tools/sphinx_ext_vendor.py sync --upgrade --verbose
+        env:
+          # Inputs reach the shell only through the environment.
+          REF: ${{ inputs.ref }}
+          UPSTREAM: https://github.com/scikit-plots/scikit-plots.git
+        run: |
+          set -euo pipefail
+          if [ -z "${REF}" ]; then
+            python tools/sphinx_ext_vendor.py sync --upgrade --verbose
+            exit 0
+          fi
+          if ! printf '%s' "${REF}" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$' \
+             || printf '%s' "${REF}" | grep -q '\.\.'; then
+            echo "::error::ref must be a branch, tag or commit name"
+            exit 1
+          fi
+          # A pinned ref: a sparse checkout outside the workspace, so nothing
+          # of it can reach the lint, tests or commit.
+          src="${RUNNER_TEMP}/upstream"
+          git clone --quiet --filter=blob:none --no-checkout "${UPSTREAM}" "${src}"
+          git -C "${src}" sparse-checkout set scikitplot/_externals/_sphinx_ext
+          git -C "${src}" checkout --quiet --detach "${REF}" \
+            || git -C "${src}" checkout --quiet --detach "origin/${REF}"
+          echo "Vendoring scikit-plots $(git -C "${src}" rev-parse HEAD) for ref ${REF}" >> "${GITHUB_STEP_SUMMARY}"
+          python tools/sphinx_ext_vendor.py sync --source "${src}" --verbose
       - name: Stop when nothing changed
         id: diff
         run: |
@@ -52,6 +87,7 @@ jobs:
         if: steps.diff.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          REF: ${{ inputs.ref }}
         run: |
           commit="$(python -c "import json;print(json.load(open('sphinx-ext.lock.json'))['source']['commit'])")"
           branch="vendor/upstream-${commit:0:12}"
@@ -63,4 +99,4 @@ jobs:
           git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$branch" --force-with-lease
           gh pr view "$branch" >/dev/null 2>&1 || gh pr create --head "$branch" \
             --title "Vendor scikit-plots _sphinx_ext at ${commit:0:12}" \
-            --body "Automated re-vendor of \`[tool.sphinx-ext-vendor].ref\`. Tests and the strict docs build passed in the workflow. Review the vendored diff and the lock before merging."
+            --body "Automated re-vendor of scikit-plots \`${commit}\` (requested ref: \`${REF:-[tool.sphinx-ext-vendor].ref}\`). Tests and the strict docs build passed in the workflow. Review the vendored diff and the lock before merging."

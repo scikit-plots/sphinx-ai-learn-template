@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The `Vendor upstream` workflow takes an optional `ref` when run by hand: a scikit-plots
+  branch, tag or commit to vendor exactly that (for example the commit of a coordinated
+  cutover). Empty keeps the old behaviour, following `[tool.sphinx-ext-vendor].ref`. The ref
+  reaches the shell only through the environment and must look like a git name; the pinned
+  source is a sparse checkout outside the workspace, so nothing of it is linted, tested or
+  committed.
 - Vendored stack locked to scikit-plots 787ef663, which brings: the studios' context tabs
   show what is required, missing or ready (scikit-plots#1230); the Advanced options summary
   shows its chevron again (#1229); toctree entries may be external `https` links (#1221);
