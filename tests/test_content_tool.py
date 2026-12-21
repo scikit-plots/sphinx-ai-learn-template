@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 from pathlib import Path
@@ -189,3 +190,73 @@ def test_commands_work_when_the_temp_dir_is_reached_through_a_symlink(repo_copy,
     )
     assert planned.returncode == 0 and "would write" in planned.stdout, planned.stderr
     assert list(real.iterdir()) == []  # every staging directory was removed again
+
+
+# --- the publication workflow's two entry points ---------------------------------
+
+
+def _publication(repo: Path) -> Path:
+    return sorted((repo / "examples" / "publications").glob("*.json"))[0]
+
+
+def _strip_records(content: Path) -> None:
+    for name in RECORD_DIRS:
+        for record in (content / name).glob("2*T*Z-*"):
+            shutil.rmtree(record)
+
+
+def test_root_prints_the_content_root_relative_to_the_repository():
+    result = tool(REPO, "root")
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == CONTENT.as_posix()
+
+
+def test_root_follows_site_toml(repo_copy):
+    site = repo_copy / "site.toml"
+    site.write_text(
+        site.read_text(encoding="utf-8").replace(
+            'content_root = "learn-ai"', 'content_root = "knowledge"'
+        ),
+        encoding="utf-8",
+    )
+    (repo_copy / CONTENT).rename(repo_copy / "docs" / "knowledge")
+    result = tool(repo_copy, "root")
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "docs/knowledge"
+
+
+def test_apply_with_the_matching_request_id(repo_copy):
+    publication = _publication(repo_copy)
+    _strip_records(repo_copy / CONTENT)
+    request_id = hashlib.sha256(publication.read_bytes()).hexdigest()
+    result = tool(repo_copy, "apply", str(publication), "--request-id", request_id)
+    assert result.returncode == 0, result.stderr
+    assert "wrote" in result.stdout
+
+
+@pytest.mark.parametrize(
+    ("request_id", "message"),
+    [
+        ("0" * 64, "do not match"),
+        ("A" * 64, "64 lowercase hex"),
+        ("abc", "64 lowercase hex"),
+    ],
+)
+def test_apply_refuses_a_request_id_that_does_not_name_the_bytes(repo_copy, request_id, message):
+    publication = _publication(repo_copy)
+    _strip_records(repo_copy / CONTENT)
+    before = json_tree(repo_copy / CONTENT)
+    result = tool(repo_copy, "apply", str(publication), "--request-id", request_id)
+    assert result.returncode == 1
+    assert message in result.stderr
+    assert json_tree(repo_copy / CONTENT) == before  # nothing written
+
+
+@pytest.mark.parametrize("size", [0, 60_001])
+def test_apply_refuses_empty_or_oversized_requests(repo_copy, tmp_path, size):
+    request = tmp_path / "request.json"
+    request.write_bytes(b" " * size)
+    request_id = hashlib.sha256(request.read_bytes()).hexdigest()
+    result = tool(repo_copy, "apply", str(request), "--request-id", request_id)
+    assert result.returncode == 1
+    assert "empty or larger than" in result.stderr

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- AI Learn publications open **draft** pull requests in this repository: the new workflow
+  **AI Learn reviewed publication** authenticates the proxy's request, plans it through
+  `tools/learn_content.py`, changes only canonical JSON under `docs/<content_root>`, proves
+  deterministic materialization and opens a draft (never merged automatically). The job that
+  runs Python is read-only; the job that pushes runs no repository code and accepts only a
+  canonical-JSON patch. `learn_content.py apply --request-id` refuses bytes whose SHA-256
+  differs, and `learn_content.py root` prints the content root for scripts. Tests run the
+  workflow's own steps against a local remote.
 - The README says how `vendor/` stays current with scikit-plots, learn and the AI proxy Space
   (the **CD 📚 Docs stack** workflow in scikit-plots and `docs_stack_status.py`), and the
   troubleshooting page covers the **Vendor upstream** workflow's three common stops.

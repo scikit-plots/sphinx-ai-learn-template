@@ -1,0 +1,287 @@
+# .github/workflows/ai-learn-publish.yml — turn a reviewed AI Learn draft into a
+# DRAFT pull request in this repository.
+#
+# Who runs it: the AI proxy, when a reader presses "Publish" in an AI Learn studio
+# on this site (the proxy's site profile names this repository). Nobody runs it by
+# hand; "Run workflow" with operation=test only proves the proxy can reach it.
+#
+# What it does: authenticate the request (its SHA-256 is the ID), plan it with the
+# vendored _sphinx_ai_learn planner through tools/learn_content.py (the same code
+# the build uses), change only canonical JSON under docs/<content_root>, prove the
+# result materializes deterministically, and open a DRAFT pull request. A draft is
+# never published: the site changes only when a maintainer marks it ready and
+# merges. The same request always lands on the same branch (ai-learn/<id>), so a
+# retry finds the existing pull request instead of opening a second one.
+#
+# Setup (once per repository):
+#   Settings > Actions > General > "Allow GitHub Actions to create and approve
+#   pull requests". The proxy's dispatch credential needs Actions read/write here.
+#
+# Trust: workflow_dispatch can be started only by accounts with write access (the
+# proxy's credential), and only the default branch is accepted, so the code that
+# runs is the code already merged here. Two jobs keep code and write access apart:
+# "plan" installs packages and runs this repository's Python with a read-only
+# token and hands over a patch; "draft-pull-request" holds the write token, runs
+# no code from this repository or any installed package (only git and gh from
+# the runner), checks that the patch touches only canonical JSON, applies it and
+# opens the draft.
+name: AI Learn reviewed publication
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Dry-run transport test or reviewed publication
+        required: true
+        default: test
+        type: choice
+        options:
+          - test
+          - publish
+      request_id:
+        description: SHA-256 of request_json
+        required: false
+        type: string
+      request_json:
+        description: Canonical learn.publication-request.v1 JSON
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-learn-publication-${{ inputs.operation }}-${{ inputs.request_id || github.run_id }}
+  cancel-in-progress: false
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  transport-test:
+    if: inputs.operation == 'test' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Report that dispatch works
+        run: |
+          echo 'AI Learn publication workflow dispatch is operational.'
+          echo 'Dry run only: no checkout, branch, commit or pull request was created.' >> "$GITHUB_STEP_SUMMARY"
+
+  plan:
+    if: inputs.operation == 'publish' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      done: ${{ steps.terminal.outputs.done }}
+      branch: ${{ steps.terminal.outputs.branch }}
+      short_id: ${{ steps.terminal.outputs.short_id }}
+      prefix: ${{ steps.root.outputs.prefix }}
+      title: ${{ steps.meta.outputs.title }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Stop on a request that was already reviewed
+        id: terminal
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REQUEST_ID: ${{ inputs.request_id }}
+        run: |
+          set -euo pipefail
+          if ! printf '%s' "$REQUEST_ID" | grep -Eq '^[0-9a-f]{64}$'; then
+            echo "::error::request_id must be 64 lowercase hex characters"; exit 1
+          fi
+          branch="ai-learn/${REQUEST_ID:0:20}"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          echo "short_id=${REQUEST_ID:0:12}" >> "$GITHUB_OUTPUT"
+          existing="$(gh pr list --head "$branch" --state all --json url,state,mergedAt \
+            --jq '[.[] | select(.state == "OPEN" or .mergedAt != null)][0].url // ""')"
+          if [ -n "$existing" ]; then
+            echo "done=true" >> "$GITHUB_OUTPUT"
+            echo "This request already has a review: $existing" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          closed="$(gh pr list --head "$branch" --state closed --json url,mergedAt \
+            --jq '[.[] | select(.mergedAt == null)][0].url // ""')"
+          if [ -n "$closed" ]; then
+            echo "::error::a review of this exact request was closed without merging: $closed"
+            exit 1
+          fi
+          echo "done=false" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: steps.terminal.outputs.done != 'true'
+        with:
+          python-version: "3.13"
+      - name: Install what the docs build installs
+        if: steps.terminal.outputs.done != 'true'
+        run: python -m pip install --disable-pip-version-check -r requirements/docs.txt
+
+      - name: Locate the content root
+        if: steps.terminal.outputs.done != 'true'
+        id: root
+        run: |
+          set -euo pipefail
+          prefix="$(python tools/learn_content.py root)"
+          if ! printf '%s' "$prefix" | grep -Eq '^docs/[A-Za-z0-9][A-Za-z0-9._/-]*$' \
+             || printf '%s' "$prefix" | grep -q '\.\.'; then
+            echo "::error::content root must be a plain folder under docs/: $prefix"; exit 1
+          fi
+          echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
+
+      - name: Authenticate and apply the request (canonical JSON only)
+        if: steps.terminal.outputs.done != 'true'
+        env:
+          # Inputs reach the shell only through the environment.
+          REQUEST_ID: ${{ inputs.request_id }}
+          REQUEST_JSON: ${{ inputs.request_json }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$REQUEST_JSON" > "$RUNNER_TEMP/request.json"
+          python tools/learn_content.py apply "$RUNNER_TEMP/request.json" --request-id "$REQUEST_ID"
+
+      - name: Prove the new tree validates and materializes deterministically
+        if: steps.terminal.outputs.done != 'true'
+        run: |
+          python tools/learn_content.py validate
+          python tools/learn_content.py materialize --check
+
+      - name: Hand over the change as a patch
+        if: steps.terminal.outputs.done != 'true'
+        env:
+          PREFIX: ${{ steps.root.outputs.prefix }}
+        run: |
+          set -euo pipefail
+          outside="$(git status --porcelain=v1 --untracked-files=all | cut -c4- \
+            | grep -Ev "^${PREFIX}/[^[:space:]]+\.json$" || true)"
+          if [ -n "$outside" ]; then
+            echo "::error::the publication changed files outside ${PREFIX}/*.json: $outside"; exit 1
+          fi
+          git add -A -- "$PREFIX"
+          git diff --cached --binary > "$RUNNER_TEMP/publication.patch"
+          if [ ! -s "$RUNNER_TEMP/publication.patch" ]; then
+            echo "::error::the request produced no change"; exit 1
+          fi
+          git diff --cached --name-only | sed 's/^/- `/; s/$/`/' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Title the pull request
+        if: steps.terminal.outputs.done != 'true'
+        id: meta
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, pathlib
+          req = json.loads(pathlib.Path(os.environ["RUNNER_TEMP"], "request.json").read_text("utf-8"))
+          draft = req.get("draft") or {}
+          if req.get("action") == "feedback":
+              rating = req.get("rating")
+              label = f"{rating:+d}" if isinstance(rating, int) and not isinstance(rating, bool) else "?"
+              title = f"Feedback {label} · {req.get('subject_id')}#{req.get('section_id')}"
+          else:
+              title = str(draft.get("title") or req.get("section_title") or "AI Learn publication")
+          title = " ".join(title.split())[:120]
+          print("title=[AI Learn draft] " + title)
+          PY
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.terminal.outputs.done != 'true'
+        with:
+          name: publication-patch
+          path: ${{ runner.temp }}/publication.patch
+          retention-days: 1
+          if-no-files-found: error
+
+  draft-pull-request:
+    needs: plan
+    if: needs.plan.outputs.done == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      BASE_BRANCH: ${{ github.event.repository.default_branch }}
+      PREFIX: ${{ needs.plan.outputs.prefix }}
+      BRANCH: ${{ needs.plan.outputs.branch }}
+      SHORT_ID: ${{ needs.plan.outputs.short_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: publication-patch
+          path: ${{ runner.temp }}/patch
+
+      - name: Apply the patch only if it touches canonical JSON alone
+        run: |
+          set -euo pipefail
+          patch="$RUNNER_TEMP/patch/publication.patch"
+          if ! printf '%s' "$PREFIX" | grep -Eq '^docs/[A-Za-z0-9][A-Za-z0-9._/-]*$' \
+             || printf '%s' "$PREFIX" | grep -q '\.\.'; then
+            echo "::error::unexpected content root: $PREFIX"; exit 1
+          fi
+          paths="$(git apply --numstat -z "$patch" | tr '\0' '\n' | cut -f3- | sed '/^$/d')"
+          bad="$(printf '%s\n' "$paths" | grep -Ev "^${PREFIX}/[^[:space:]]+\.json$" || true)"
+          if [ -z "$paths" ] || [ -n "$bad" ]; then
+            echo "::error::the patch must change only ${PREFIX}/*.json; got: ${bad:-nothing}"; exit 1
+          fi
+          git apply --index "$patch"
+
+      - name: Push the branch (reusing an identical one left by a failed run)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          set -euo pipefail
+          # git asks the runner's own gh for the token; nothing is stored in the repository.
+          gh auth setup-git
+          git config user.name "scikit-plots-ai-learn"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -q -c "$BRANCH"
+          git commit -q -m "AI Learn reviewed publication ${SHORT_ID}"
+          set +e
+          git ls-remote --exit-code --heads origin "$BRANCH" > /dev/null
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ]; then
+            git fetch -q --no-tags origin "refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
+            if [ -n "$(git diff --name-only HEAD "origin/$BRANCH")" ]; then
+              echo "::error::branch $BRANCH exists with different content; refusing to overwrite it"
+              exit 1
+            fi
+            echo "Reusing the identical branch left by an earlier run." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$status" -eq 2 ]; then
+            git push -q origin HEAD:"$BRANCH"
+          else
+            echo "::error::could not check branch $BRANCH (git exit $status)"; exit "$status"
+          fi
+
+      - name: Open the draft pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: ${{ needs.plan.outputs.title }}
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/body.md" <<EOF
+          ## AI Learn reviewed publication (draft)
+
+          A reader reviewed this AI-generated content in an AI Learn studio and asked to publish it.
+
+          - Request: \`${SHORT_ID}\` (the same request always maps to this branch)
+          - Changes: canonical JSON under \`${PREFIX}\` only; RST is derived at build time
+          - Checked: request authenticated by its SHA-256, planned by the vendored AI Learn planner against the current catalog, tree validated, materialized twice with no difference
+
+          This pull request is a **draft**: nothing is published. To publish it, review the content and its sources, mark it ready for review, and merge. To discard it, close it; the same request will then not be reopened.
+          EOF
+          url="$(gh pr create --draft --base "$BASE_BRANCH" --head "$BRANCH" --title "${TITLE:-[AI Learn draft] publication}" --body-file "$RUNNER_TEMP/body.md")"
+          echo "Draft pull request: $url" >> "$GITHUB_STEP_SUMMARY"

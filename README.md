@@ -87,6 +87,27 @@ build refuses credential-like settings and credential-bearing URLs. Recipes for
 stub models, Read the Docs + Space + Nebius, and local work:
 `docs/guide/endpoints.rst`.
 
+## Publishing AI-generated content: draft pull requests
+
+When a reader presses **Publish** in an AI Learn studio, the AI proxy starts this
+repository's **AI Learn reviewed publication** workflow
+(`.github/workflows/ai-learn-publish.yml`). It authenticates the request (its SHA-256 is
+its ID), plans it with the vendored planner through `tools/learn_content.py apply`, changes
+only canonical JSON under `docs/<content_root>`, checks that the tree still validates and
+materializes deterministically, and opens a **draft** pull request. Nothing is published until
+a maintainer marks the draft ready and merges it; closing it discards that request for good.
+The same request always lands on the same branch, so a retry never opens a second review.
+
+The job that runs Python has a read-only token; the job that pushes and opens the pull
+request runs no repository code and accepts only a patch of `docs/<content_root>/*.json`.
+
+Setup, once: Settings > Actions > General > "Allow GitHub Actions to create and approve pull
+requests"; on the proxy, a site profile whose `learn_publication` names this repository
+(the target `github-template-ai`, with `repository` set for a clone), and a dispatch
+credential with Actions read/write here. Check the connection with **Run workflow**,
+operation `test` (no checkout, no branch). Locally, the same steps:
+`python tools/learn_content.py apply request.json --request-id <sha256>`.
+
 ## Where the extension code comes from
 
 | `[stack] source` / `SPHINX_EXT_SOURCE` | Use it when |
