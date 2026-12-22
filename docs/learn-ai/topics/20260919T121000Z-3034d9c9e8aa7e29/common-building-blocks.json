@@ -1,0 +1,26 @@
+{
+  "contract": "learn.section.v2",
+  "hide_secondary_sidebar": true,
+  "record_id": "topic-bayesian-regression",
+  "section": {
+    "active_generation_id": "generation-9a6fb11c1daecdad3405",
+    "generations": [
+      {
+        "body": "Typical ingredients of a Bayesian regression workflow include a likelihood that links data to parameters, a prior distribution that encodes beliefs before seeing the data, and a method for working with the posterior such as analytic conjugacy, Markov chain Monte Carlo, or variational approximation. Choices among these affect tractability and how uncertainty is represented, but the shared goal is to keep estimation in distributional form.",
+        "citations": [],
+        "contributors": [
+          "Anonymous"
+        ],
+        "created_at": "2026-12-22T02:04:24Z",
+        "id": "generation-9a6fb11c1daecdad3405",
+        "links": [],
+        "provenance": {
+          "authorship": "ai-generated",
+          "model": "MiniMaxAI/MiniMax-M3"
+        }
+      }
+    ],
+    "id": "common-building-blocks",
+    "title": "Common building blocks"
+  }
+}

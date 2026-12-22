@@ -1,0 +1,26 @@
+{
+  "contract": "learn.section.v2",
+  "hide_secondary_sidebar": true,
+  "record_id": "topic-bayesian-regression",
+  "section": {
+    "active_generation_id": "generation-383c68403fb2e285f9c4",
+    "generations": [
+      {
+        "body": "Because Bayesian regression emphasizes uncertainty, it generally requires more modeling decisions than a closed-form least squares fit, including the choice of prior and the choice of inference method. Readers should expect computational cost to depend on those choices, and should be cautious when interpreting posterior summaries, since they depend on both the data and the assumed prior.",
+        "citations": [],
+        "contributors": [
+          "Anonymous"
+        ],
+        "created_at": "2026-12-22T02:04:24Z",
+        "id": "generation-383c68403fb2e285f9c4",
+        "links": [],
+        "provenance": {
+          "authorship": "ai-generated",
+          "model": "MiniMaxAI/MiniMax-M3"
+        }
+      }
+    ],
+    "id": "practical-considerations",
+    "title": "Practical considerations"
+  }
+}
