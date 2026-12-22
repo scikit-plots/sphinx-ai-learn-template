@@ -1,12 +1,30 @@
 {
-  "contract": "learn.section.v1",
+  "contract": "learn.section.v2",
   "hide_secondary_sidebar": true,
   "record_id": "topic-bayesian-regression",
   "section": {
-    "body": "",
-    "citations": [],
+    "active_generation_id": "generation-240e1d7b2135845c7bca",
+    "generations": [
+      {
+        "body": "Imagine you want to guess how tall someone will be based on how tall their parents are. Or you want to guess how many points a basketball player will score based on how many hours they practiced. That kind of \"guess a number from other numbers\" job is called regression, and it's one of the most common things in all of data and machine learning.\n\nMost of the time, regular regression gives you one answer: a single best guess. \"Based on the data, this player will score about 18 points.\" That's useful, but it doesn't tell you how confident the model is. Is 18 points a slam dunk, or could it easily be 12? You're left wondering.\n\nBayesian regression is the version that refuses to hide its uncertainty. Instead of returning one number for each parameter (like \"the slope of the line is 0.7\"), it returns a whole range of possibilities with weights attached. Mathematicians call this a probability distribution over the parameters. In plain terms: it says \"I think the slope is probably around 0.7, but there's a real chance it's 0.5, and a smaller chance it's 1.2.\" You get the full picture of what the model believes and how shaky that belief is.\n\nThe big questions Bayesian regression tries to answer are:\n\n- How sure should I actually be about each number in my model?\n- How does my model change when I see new data?\n- Can I bring in what I already believed before I looked at the data at all?\n\nHere's how it works, step by step.\n\nStep 1: Start with a \"prior.\" Before looking at the data, you write down what you already believe the parameters might be. Maybe you think the slope is almost certainly between 0 and 2, and probably around 0.7. The prior is just an honest written-down version of your starting hunch.\n\nStep 2: Look at the data. The model checks how well each possible set of parameters explains the actual numbers you've collected.\n\nStep 3: Update your beliefs using Bayes' rule. Bayes' rule is a famous formula (named after Thomas Bayes) that says: new belief should be proportional to (how well the parameters fit the data) times (what you believed before). In other words, you start with your prior, the data nudges your beliefs, and you end up with a new, updated belief called the posterior.\n\nStep 4: Use the posterior to make predictions. Because the posterior is a whole distribution, your predictions also become distributions. Instead of \"18 points,\" you might get something like \"there's a 70% chance the score is between 14 and 22, and a 30% chance it's outside that range.\" That's way more honest when the stakes matter, like in medicine or economics.\n\nTo make this concrete, imagine you have a bag of jellybeans and you suspect there are mostly red ones. Before opening the bag, you write down your belief: probably about 40% red, give or take. Then you grab a handful and count. If you pull out five reds in a row, your belief shifts hard toward \"lots of red.\" The handful didn't decide the answer, it just reweighted your possibilities. Bayesian regression does the same thing with model parameters instead of jellybeans.\n\nThe strongest, most established lesson is this: when uncertainty matters, returning a distribution is more honest than returning a single number, and the Bayesian framework is one of the cleanest ways to do that. The core idea — that estimation should express parameter uncertainty rather than collapse everything into one coefficient vector — is the defining feature of the method.\n\nThere are some real limitations, though.\n\n- Picking the prior is partly a judgment call. Different reasonable priors can lead to slightly different answers, especially when you don't have much data. With lots of data, the data tends to overpower the prior and this matters less.\n- The math can get heavy. Exact Bayesian answers are easy for simple models but often impossible to write down cleanly for big, complicated ones, so people use clever approximations (like sampling methods) that are slower and more complex than ordinary regression.\n- It's not magic. If the model is missing an important variable or the data is biased, no amount of Bayesian updating will",
+        "citations": [],
+        "contributors": [
+          "Anonymous"
+        ],
+        "created_at": "2026-12-22T00:30:26Z",
+        "id": "generation-240e1d7b2135845c7bca",
+        "links": [],
+        "provenance": {
+          "agent": "learning-section-agent",
+          "authorship": "ai-generated",
+          "model": "MiniMaxAI/MiniMax-M3",
+          "request_id": "chatcmpl-ad9e7dcb626cffdd",
+          "skill": "topic-prompt:eli14",
+          "workflow_id": "learn.section-generation.v2"
+        }
+      }
+    ],
     "id": "eli14",
-    "links": [],
     "title": "Explain it Like I'm 14"
   }
 }
