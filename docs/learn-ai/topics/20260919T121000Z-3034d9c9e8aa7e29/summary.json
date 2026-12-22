@@ -1,20 +1,49 @@
 {
-  "contract": "learn.section.v1",
+  "contract": "learn.section.v2",
   "hide_secondary_sidebar": true,
   "record_id": "topic-bayesian-regression",
   "section": {
-    "body": "Bayesian linear regression places probability distributions over model parameters so estimation can express parameter uncertainty instead of returning only a single coefficient vector.",
-    "citations": [
+    "active_generation_id": "generation-9d6b6bbfbe4f54c6481d",
+    "generations": [
       {
-        "locator": "1.1.10. Bayesian Regression",
-        "source_id": "source-sklearn-linear-models"
+        "body": "Bayesian linear regression places probability distributions over model parameters so estimation can express parameter uncertainty instead of returning only a single coefficient vector.",
+        "citations": [
+          {
+            "locator": "1.1.10. Bayesian Regression",
+            "source_id": "source-sklearn-linear-models"
+          }
+        ],
+        "contributors": [
+          "Anonymous"
+        ],
+        "created_at": "2026-09-19T12:10:00Z",
+        "id": "generation-7ee9067abf29419462d6",
+        "links": [],
+        "provenance": {
+          "authorship": "legacy-import"
+        }
+      },
+      {
+        "body": "Bayesian regression is an approach to fitting regression models that places probability distributions over the model parameters instead of committing to a single point estimate. By doing so, it expresses uncertainty about each coefficient and, in many formulations, about predictions themselves, rather than returning only one best-fit vector.",
+        "citations": [
+          {
+            "locator": "1.1.10. Bayesian Regression",
+            "source_id": "source-sklearn-linear-models"
+          }
+        ],
+        "contributors": [
+          "Anonymous"
+        ],
+        "created_at": "2026-12-22T02:04:24Z",
+        "id": "generation-9d6b6bbfbe4f54c6481d",
+        "links": [],
+        "provenance": {
+          "authorship": "ai-generated",
+          "model": "MiniMaxAI/MiniMax-M3"
+        }
       }
     ],
-    "contributors": [
-      "Anonymous"
-    ],
     "id": "summary",
-    "links": [],
     "title": "Summary"
   }
 }

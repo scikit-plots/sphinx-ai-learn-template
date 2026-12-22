@@ -137,6 +137,26 @@
     {
       "id": "hackernews",
       "source": "hackernews.json"
+    },
+    {
+      "id": "what-is-bayesian-regression",
+      "source": "what-is-bayesian-regression.json"
+    },
+    {
+      "id": "how-it-differs-from-frequentist-regression",
+      "source": "how-it-differs-from-frequentist-regression.json"
+    },
+    {
+      "id": "why-it-matters",
+      "source": "why-it-matters.json"
+    },
+    {
+      "id": "common-building-blocks",
+      "source": "common-building-blocks.json"
+    },
+    {
+      "id": "practical-considerations",
+      "source": "practical-considerations.json"
     }
   ]
 }

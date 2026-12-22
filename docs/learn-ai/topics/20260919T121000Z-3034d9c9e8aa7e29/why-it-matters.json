@@ -1,0 +1,26 @@
+{
+  "contract": "learn.section.v2",
+  "hide_secondary_sidebar": true,
+  "record_id": "topic-bayesian-regression",
+  "section": {
+    "active_generation_id": "generation-2d1ce0d439f636cc54a1",
+    "generations": [
+      {
+        "body": "Treating parameters as distributions can be valuable when the data set is small, when coefficients are correlated, or when downstream decisions depend on more than a single number. Reported uncertainty lets a user ask questions such as how likely a coefficient is positive, what range of effect sizes is consistent with the data, or how sensitive a prediction is to parameter uncertainty.",
+        "citations": [],
+        "contributors": [
+          "Anonymous"
+        ],
+        "created_at": "2026-12-22T02:04:24Z",
+        "id": "generation-2d1ce0d439f636cc54a1",
+        "links": [],
+        "provenance": {
+          "authorship": "ai-generated",
+          "model": "MiniMaxAI/MiniMax-M3"
+        }
+      }
+    ],
+    "id": "why-it-matters",
+    "title": "Why a distribution over parameters is useful"
+  }
+}
