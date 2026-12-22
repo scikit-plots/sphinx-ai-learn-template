@@ -8,6 +8,11 @@ Tests never write into the working tree. Anything that mutates files works on
 ``repo_copy`` (a copy under pytest's ``tmp_path``) and runs the tools in a
 subprocess, exactly as a user would, so process-wide Sphinx/docutils state
 cannot leak between tests.
+
+The site grows: readers publish drafts, and the content of the repository
+changes without a change to the code. ``repo_copy`` therefore holds the *seed*
+content, rebuilt from its own publications, and a test may rely on it. A test
+of the real content uses ``REPO`` and must allow for more than the seed.
 """
 
 from __future__ import annotations
@@ -38,6 +43,55 @@ _SKIP = shutil.ignore_patterns(
 )
 
 
+CONTENT = Path("docs") / "learn-ai"
+RECORD_DIRS = ("topics", "sources", "open-problems", "videos", "whiteboards", "audios", "documents")
+#: Definitions the seed starts with; its first publication names their revision.
+SEED_DEFINITIONS = {
+    "skills": {
+        "skill-audit-evaluation",
+        "skill-check-reference",
+        "skill-compare-model-assumptions",
+        "skill-trace-model-choice",
+        "skill-validate-probabilities",
+    },
+    "topic-prompts": {
+        "assumptions-evidence",
+        "conceptual-simplification",
+        "cross-domain-applications",
+        "eli14",
+        "evaluation-metrics",
+        "feynman-explanation",
+        "future-research",
+        "glossary",
+        "knowledge-gaps",
+        "practical-applications",
+        "prior-approach-comparison",
+        "strengths-limitations",
+        "three-pass-review",
+    },
+}
+
+
+def strip_records(content: Path) -> None:
+    """Remove every record and every definition that is not part of the seed."""
+    for name in RECORD_DIRS:
+        for record in (content / name).glob("2*T*Z-*"):
+            shutil.rmtree(record)
+    for name, seed in SEED_DEFINITIONS.items():
+        for folder in (content / name).iterdir():
+            if folder.is_dir() and folder.name not in seed:
+                shutil.rmtree(folder)
+
+
+def replay_seed(site: Path) -> None:
+    """Rebuild the seed content of ``site`` from ``examples/publications``."""
+    strip_records(site / CONTENT)
+    for publication in sorted((site / "examples" / "publications").glob("*.json")):
+        path = str(publication.relative_to(site))
+        result = run_tool(site, "tools/learn_content.py", "apply", path)
+        assert result.returncode == 0, result.stderr
+
+
 def pytest_collection_modifyitems(config, items):
     """Skip ``network`` tests unless ``RUN_NETWORK_TESTS=1`` is set."""
     if os.environ.get("RUN_NETWORK_TESTS") == "1":
@@ -48,11 +102,20 @@ def pytest_collection_modifyitems(config, items):
             item.add_marker(skip)
 
 
-@pytest.fixture
-def repo_copy(tmp_path: Path) -> Path:
-    """Return a private, writable copy of the repository."""
-    target = tmp_path / "site"
+@pytest.fixture(scope="session")
+def seed_site(tmp_path_factory) -> Path:
+    """Return a copy of the repository with the seed content. Do not write to it."""
+    target = tmp_path_factory.mktemp("seed") / "site"
     shutil.copytree(REPO, target, ignore=_SKIP)
+    replay_seed(target)
+    return target
+
+
+@pytest.fixture
+def repo_copy(tmp_path: Path, seed_site: Path) -> Path:
+    """Return a private, writable copy of the repository with the seed content."""
+    target = tmp_path / "site"
+    shutil.copytree(seed_site, target, ignore=_SKIP)
     return target
 
 

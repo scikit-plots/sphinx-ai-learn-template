@@ -12,10 +12,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from conftest import REPO, run_tool
-
-CONTENT = Path("docs") / "learn-ai"
-RECORD_DIRS = ("topics", "sources", "open-problems", "videos", "whiteboards", "audios", "documents")
+from conftest import CONTENT, REPO, replay_seed, run_tool, strip_records
 
 
 def tool(site: Path, *args: str):
@@ -29,6 +26,11 @@ def json_tree(root: Path) -> dict[str, bytes]:
 def test_committed_content_validates():
     result = tool(REPO, "validate", "--json")
     assert result.returncode == 0, result.stderr
+
+
+def test_seed_content_holds_what_it_should(repo_copy):
+    result = tool(repo_copy, "validate", "--json")
+    assert result.returncode == 0, result.stderr
     summary = json.loads(result.stdout)
     assert summary["subjects"] == {"problem": 1, "skill": 5, "source": 2, "topic": 2}
     assert summary["topic_prompts"] == 13
@@ -41,15 +43,29 @@ def test_materialization_is_deterministic_in_a_clean_room():
 
 
 def test_seed_is_reproducible_by_replaying_its_publications(repo_copy):
-    """AC8: structure + examples/publications/*.json == the committed content."""
+    """AC8: structure + examples/publications/*.json give the same bytes every time."""
     content = repo_copy / CONTENT
     expected = json_tree(content)
-    for name in RECORD_DIRS:  # remove every record, keep pages and definitions
-        for record in (content / name).glob("2*T*Z-*"):
-            shutil.rmtree(record)
-    for publication in sorted((repo_copy / "examples" / "publications").glob("*.json")):
-        result = tool(repo_copy, "apply", str(publication.relative_to(repo_copy)))
-        assert result.returncode == 0, result.stderr
+    replay_seed(repo_copy)
+    assert json_tree(content) == expected
+
+
+def test_published_content_keeps_every_seed_record(repo_copy):
+    """Readers add and extend; no publication removes a record or a section file."""
+    seed = set(json_tree(repo_copy / CONTENT))
+    assert seed - set(json_tree(REPO / CONTENT)) == set()
+
+
+def test_the_seed_is_found_again_in_a_site_that_has_grown(repo_copy):
+    """New records, sections and definitions do not change what these tests use."""
+    content = repo_copy / CONTENT
+    expected = json_tree(content)
+    grown = tool(repo_copy, "new", "topic", "--title", "Cross-validation", "--summary", "S.")
+    assert grown.returncode == 0, grown.stderr
+    shutil.copytree(content / "skills" / "skill-check-reference", content / "skills" / "skill-new")
+    record = next((content / "topics").glob("2*T*Z-*"))
+    (record / "summary.json").write_text("{}", encoding="utf-8")
+    replay_seed(repo_copy)
     assert json_tree(content) == expected
 
 
@@ -200,12 +216,6 @@ def _publication(repo: Path) -> Path:
     return sorted((repo / "examples" / "publications").glob("*.json"))[0]
 
 
-def _strip_records(content: Path) -> None:
-    for name in RECORD_DIRS:
-        for record in (content / name).glob("2*T*Z-*"):
-            shutil.rmtree(record)
-
-
 def test_root_prints_the_content_root_relative_to_the_repository():
     result = tool(REPO, "root")
     assert result.returncode == 0, result.stderr
@@ -228,7 +238,7 @@ def test_root_follows_site_toml(repo_copy):
 
 def test_apply_with_the_matching_request_id(repo_copy):
     publication = _publication(repo_copy)
-    _strip_records(repo_copy / CONTENT)
+    strip_records(repo_copy / CONTENT)
     request_id = hashlib.sha256(publication.read_bytes()).hexdigest()
     result = tool(repo_copy, "apply", str(publication), "--request-id", request_id)
     assert result.returncode == 0, result.stderr
@@ -245,7 +255,7 @@ def test_apply_with_the_matching_request_id(repo_copy):
 )
 def test_apply_refuses_a_request_id_that_does_not_name_the_bytes(repo_copy, request_id, message):
     publication = _publication(repo_copy)
-    _strip_records(repo_copy / CONTENT)
+    strip_records(repo_copy / CONTENT)
     before = json_tree(repo_copy / CONTENT)
     result = tool(repo_copy, "apply", str(publication), "--request-id", request_id)
     assert result.returncode == 1
