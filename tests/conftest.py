@@ -104,7 +104,9 @@ def replay_seed(site: Path) -> None:
         result = run_tool(site, "tools/learn_content.py", "apply", str(step.relative_to(site)))
         step.unlink()
         assert result.returncode == 0, result.stderr
-        revision = json.loads(run_tool(site, "tools/learn_content.py", "validate", "--json").stdout)["revision"]
+        revision = json.loads(
+            run_tool(site, "tools/learn_content.py", "validate", "--json").stdout
+        )["revision"]
 
 
 def pytest_collection_modifyitems(config, items):
