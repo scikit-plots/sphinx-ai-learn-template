@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **`[ai_learn] youtube_subscribe_url` is gone from `site.toml`**, and with it the "Subscribe"
+  button: the extension no longer has either (scikit-plots#1382), so the key did nothing. A
+  site that has the key removes the line; the build stops and names it otherwise.
 - A publication's draft pull request says what changed in the catalog since the draft was
   generated (records and sections added, changed or deleted, from git history), so the
   reviewer can check the draft against it. New `learn_content.py drift --base-revision`;
