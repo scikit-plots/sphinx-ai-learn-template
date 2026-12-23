@@ -17,6 +17,7 @@ of the real content uses ``REPO`` and must allow for more than the seed.
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -84,12 +85,26 @@ def strip_records(content: Path) -> None:
 
 
 def replay_seed(site: Path) -> None:
-    """Rebuild the seed content of ``site`` from ``examples/publications``."""
+    """
+    Rebuild the seed content of ``site`` from ``examples/publications``.
+
+    A publication names the revision of the content that its author saw. The first
+    one begins with the definitions of the seed and keeps the revision it names.
+    What it creates is written by the vendored extension, with the extension's
+    words for sections that are still empty. New words upstream give a new
+    revision, so each later publication gets the revision that it really follows.
+    """
     strip_records(site / CONTENT)
+    revision = None
     for publication in sorted((site / "examples" / "publications").glob("*.json")):
-        path = str(publication.relative_to(site))
-        result = run_tool(site, "tools/learn_content.py", "apply", path)
+        request = json.loads(publication.read_text(encoding="utf-8"))
+        request["base_revision"] = revision or request["base_revision"]
+        step = site / "examples" / "replay.json"
+        step.write_text(json.dumps(request), encoding="utf-8")
+        result = run_tool(site, "tools/learn_content.py", "apply", str(step.relative_to(site)))
+        step.unlink()
         assert result.returncode == 0, result.stderr
+        revision = json.loads(run_tool(site, "tools/learn_content.py", "validate", "--json").stdout)["revision"]
 
 
 def pytest_collection_modifyitems(config, items):
