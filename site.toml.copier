@@ -37,8 +37,6 @@ runtime = "none"
 media = false
 # "pill-overflow" | "classic" — presentation of the explorer search controls.
 explorer_search_variant = "pill-overflow"
-# Optional https://www.youtube.com/... channel URL for a Subscribe button.
-youtube_subscribe_url = ""
 
 [endpoint]
 # Where the pages' AI requests go: the public base URL of YOUR AI proxy (an HF

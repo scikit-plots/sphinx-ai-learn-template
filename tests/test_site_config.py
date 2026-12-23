@@ -45,6 +45,10 @@ def test_minimal_file_gets_documented_defaults(tmp_path):
     [
         ("schema = 2\n[project]\nname = 'x'\n", "schema must be 1"),
         (MINIMAL + "[ai_learn]\nruntme = 'none'\n", r"unknown key\(s\) in \[ai_learn\]"),
+        (
+            MINIMAL + "[ai_learn]\nyoutube_subscribe_url = ''\n",
+            r"\['youtube_subscribe_url'\]\. Correct the name or remove the key",
+        ),
         (MINIMAL + "[extras]\n", "unknown top-level"),
         ("schema = 1\n[project]\nname = ''\n", "project.name is required"),
         (MINIMAL + "[ai_learn]\nsite_id = 'Has Spaces'\n", "site_id must match"),
