@@ -13,7 +13,6 @@ import json
 from importlib import import_module
 from pathlib import Path
 from typing import ClassVar
-from urllib.parse import urlsplit
 
 from docutils import nodes
 from docutils.parsers.rst import directives
@@ -25,6 +24,7 @@ from sphinx.util.docutils import SphinxDirective
 from .._search_variant import SEARCH_VARIANTS
 from . import __version__
 from ._endpoint import RUNTIMES, EndpointError, normalize_endpoint, page_script
+from ._explorer import setup_explorer
 from ._generation import feedback_outdated_documents
 from ._materialize import materialize
 from ._models_page import ModelsDirective
@@ -43,9 +43,6 @@ _MAX_DOMAINS = 100
 _MAX_SECTIONS = 32
 _PRESET_FIELDS = 2
 _MAX_TITLE = 200
-_MAX_SUBSCRIBE_URL = 2048
-#: Hosts an ``ai_learn_youtube_subscribe_url`` may name.
-_YOUTUBE_HOSTS = frozenset({"youtube.com", "www.youtube.com", "m.youtube.com"})
 _AI_LEARN_BUTTON_RATING_POSITIONS = frozenset({"left", "right"})
 _AI_LEARN_BUTTONS_RATINGS_DEFAULT = {
     "left_button_rating": "left",
@@ -53,7 +50,7 @@ _AI_LEARN_BUTTONS_RATINGS_DEFAULT = {
 }
 _ASSETS = Path(__file__).parent / "_static"
 _ENV_SCHEMA_REVISION = "learn-json-materializer-v3"
-_ENV_VERSION = 1
+_ENV_VERSION = 2
 
 
 class LearnRoot(nodes.General, nodes.Element):
@@ -298,34 +295,6 @@ def _configure(  # ruff: ignore[too-many-branches]
         config.ai_learn_site_id
     ):
         raise ConfigError("ai_learn_site_id must be a stable lowercase identifier")
-    youtube_subscribe_url = config.ai_learn_youtube_subscribe_url
-    if not isinstance(youtube_subscribe_url, str):
-        raise ConfigError("ai_learn_youtube_subscribe_url must be a string")
-    if len(youtube_subscribe_url) > _MAX_SUBSCRIBE_URL or any(
-        ord(ch) < 32 or ord(ch) == 127  # ruff: ignore[magic-value-comparison]
-        for ch in youtube_subscribe_url  # lint
-    ):
-        raise ConfigError(
-            "ai_learn_youtube_subscribe_url is too long or contains control characters"
-        )
-    if youtube_subscribe_url:
-        try:
-            parsed = urlsplit(youtube_subscribe_url)
-            port = parsed.port
-        except ValueError as exc:
-            raise ConfigError(
-                "ai_learn_youtube_subscribe_url must be a valid HTTPS youtube.com URL"
-            ) from exc
-        if (
-            parsed.scheme != "https"
-            or parsed.username
-            or parsed.password
-            or parsed.hostname not in _YOUTUBE_HOSTS
-            or port not in (None, 443)
-        ):
-            raise ConfigError(
-                "ai_learn_youtube_subscribe_url must be an HTTPS youtube.com URL",
-            )
 
     content_root = config.ai_learn_content_root
     if not isinstance(content_root, str) or not content_root.strip("/"):
@@ -512,7 +481,6 @@ def setup_extension(app):
     app.add_config_value("ai_learn_endpoint", {}, "html")
     app.add_config_value("ai_learn_explorer_search_variant", "pill-overflow", "env")
     app.add_config_value("ai_learn_media", False, "env")
-    app.add_config_value("ai_learn_youtube_subscribe_url", "", "env")
     app.add_config_value(
         "ai_learn_buttons_ratings",
         dict(_AI_LEARN_BUTTONS_RATINGS_DEFAULT),
@@ -541,6 +509,7 @@ def setup_extension(app):
         texinfo=(_visit_other, _visit_other),
     )
     setup_pages(app)
+    setup_explorer(app)
     app.add_directive("ai-learn", LearnDirective)
     app.add_directive("ai-learn-models", ModelsDirective)
     app.connect("config-inited", _configure)
