@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import re
+from html import escape
 from pathlib import Path
 from typing import ClassVar
 from urllib.parse import quote_plus, urlencode
@@ -26,15 +27,13 @@ from docutils.statemachine import StringList
 from sphinx.util.docutils import SphinxDirective
 from sphinx.util.osutil import relative_uri
 
-from .._search_variant import resolve_search_variant, search_variant_option
 from ._generation import (
     compact_feedback_count,
-    section_generation_feedback_stats,
+    count_votes,
     section_generation_id,
 )
-from ._materialize import DIRECTORIES, LABELS, page_size
+from ._materialize import page_size
 from ._registry import (
-    TOPIC_EMPTY_MESSAGES,
     canonical_detail_section_id,
     detail_sections,
     topic_sections,
@@ -59,6 +58,9 @@ STUDIO_DEFINITIONS = (
 )
 _STUDIO_LEAF_BY_KIND = {kind: leaf for kind, _label, leaf in STUDIO_DEFINITIONS}
 
+
+#: What the scripts of a page know of each section.
+_SECTION_FIELDS = ("id", "title", "description", "generation")
 
 #: What a media studio knows of each record: what its requests and its links need.
 _MEDIA_STUDIO_FIELDS = {
@@ -97,6 +99,10 @@ def render(translator, template, context):
         **context,
         "studio_nav": _studio_navigation(),
         "ai_learn_buttons_ratings": dict(buttons_ratings),
+        # Without a service there is nobody to send an answer to.
+        "can_send": (
+            getattr(getattr(app, "config", None), "ai_learn_runtime", "none") != "none"
+        ),
     }
     return translator.builder.templates.render("learn/" + template, merged)
 
@@ -128,6 +134,10 @@ def visit_marker(translator, node):
 
 
 def visit_component(translator, node):
+    # A label in front of a component without a heading: links lead here.
+    translator.body.extend(
+        f'<span id="{escape(identity)}"></span>' for identity in node.get("ids", [])
+    )
     translator.body.append(render(translator, node["start"], node["context"]))
     if node.get("replace", False):
         raise nodes.SkipNode
@@ -425,12 +435,13 @@ class PageDirective(SphinxDirective):
         ]
         node["payload"] = {
             "subject": subject,
-            "sections": sections(subject, self.env.app),
+            "sections": [
+                {key: spec[key] for key in _SECTION_FIELDS}
+                for spec in sections(subject, self.env.app)
+            ],
             "evidence_sources": evidence_sources,
             "site_id": self.config.ai_learn_site_id,
             "revision": self.env.app._ai_learn_catalog["revision"],
-            "display_sizes": DISPLAY_SIZES,
-            "page_chunk_size": page_size("library"),
         }
         return [node]
 
@@ -711,9 +722,6 @@ class SectionDirective(SphinxDirective):
             if generation_id
             else ()
         )
-        feedback_stats = section_generation_feedback_stats(content, sidecar_feedback)
-        feedback_score = feedback_stats["score"]
-        feedback_count = feedback_stats["count"]
         generation_history = []
         for generation in content.get("generations", []):
             rows = list(
@@ -741,16 +749,7 @@ class SectionDirective(SphinxDirective):
             reverse=True,
         )
         generation_history.sort(key=lambda row: not row["active"])
-        generation_mode = spec.get("generation", {}).get("mode", "none")
-        state_label = (
-            "Published"
-            if filled
-            else (
-                "AI draft not generated"
-                if generation_mode == "chat"
-                else "Not available"
-            )
-        )
+        state_label = "Published" if filled else ""
         root = component(
             "section-start.html",
             {
@@ -765,28 +764,13 @@ class SectionDirective(SphinxDirective):
                 "evidence_review_state": evidence_review_state,
                 "generation_id": generation_id,
                 "feedback_section_id": content.get("id", spec["id"]),
-                "feedback_score": feedback_score,
-                "feedback_count": feedback_count,
-                "feedback_positive_count": feedback_stats["positive_count"],
-                "feedback_negative_count": feedback_stats["negative_count"],
-                "feedback_neutral_count": feedback_stats["neutral_count"],
-                "feedback_count_display": compact_feedback_count(feedback_count),
-                "feedback_positive_count_display": compact_feedback_count(
-                    feedback_stats["positive_count"],
-                ),
-                "feedback_negative_count_display": compact_feedback_count(
-                    feedback_stats["negative_count"],
-                ),
+                # The number beside each thumb, as text; nothing while there is none.
+                "votes": {
+                    answer: compact_feedback_count(number) if number else ""
+                    for answer, number in count_votes(sidecar_feedback).items()
+                },
                 "generation_history": generation_history,
                 "state_label": state_label,
-                "empty_message": (
-                    spec.get("empty_message")
-                    or TOPIC_EMPTY_MESSAGES.get(
-                        spec["id"],
-                        spec["description"]
-                        + " This section has not been generated yet.",
-                    )
-                ),
                 "videos_href": "#",
                 "video_generation_href": "#",
                 "audio_href": "#",
@@ -796,7 +780,6 @@ class SectionDirective(SphinxDirective):
                 "whiteboard_href": "#",
                 "whiteboard_generation_href": "#",
                 "source_creation_href": "#",
-                "youtube_subscribe_url": self.config.ai_learn_youtube_subscribe_url,
             },
             "section-end.html",
         )
@@ -828,12 +811,10 @@ class SectionDirective(SphinxDirective):
             if remaining:
                 add_cards(self, root, remaining)
         if not filled:
+            # In the group "Not written yet" a reader wants to know what it would be.
+            alone = not self.env.docname.endswith("/index")
             root += nodes.paragraph(
-                text=spec.get("empty_message")
-                or TOPIC_EMPTY_MESSAGES.get(
-                    spec["id"],
-                    spec["description"] + " This section has not been generated yet.",
-                ),
+                text=(alone and spec.get("empty_message")) or spec["description"],
                 classes=["learn-empty"],
             )
         # Non-HTML builders retain evidence links as semantic children.
@@ -1080,7 +1061,7 @@ def add_inline_videos(directive, root, records):
         listing += block
         header = component(
             "inline-media-header.html",
-            {"item": {**record, "href": "#"}, "label": "Video details"},
+            {"item": {**record, "href": "#"}},
             replace=True,
         )
         header["inline_media_header"] = True
@@ -1125,7 +1106,7 @@ def add_inline_audio(directive, root, records):
 
 
 def add_cards(directive, root, records):
-    """Render catalog cards, promoting validated video media to native embeds."""
+    """Add a card for each record that a section names."""
     listing = nodes.container(classes=["learn-items"])
     root += listing
     catalog = lookup(directive)
@@ -1137,29 +1118,7 @@ def add_cards(directive, root, records):
             "href": "#",
             "source_count": len(source_records(record, catalog)),
         }
-        media = record.get("media", {})
-
-        # Media indexes should lead with the validated artifact itself instead of
-        # duplicating a prose summary. Video and Whiteboard therefore share one
-        # semantic card hierarchy: metadata -> linked title -> native media.
-        if record.get("kind") == "video" and media.get("youtube_id"):
-            card = component(
-                "media-card-start.html",
-                {"item": item},
-                "media-card-end.html",
-            )
-            card["media_card"] = True
-            entry += card
-            lines = [
-                f".. youtube:: {media['youtube_id']}",
-                "   :width: 100%",
-                "   :aspect: 16:9",
-                "   :privacy_mode:",
-                "",
-            ]
-            directive.state.nested_parse(StringList(lines), 0, card)
-            continue
-
+        # A whiteboard shows itself. Videos are embedded by add_inline_videos.
         preview = (
             whiteboard_images(record)[0]
             if record.get("kind") == "whiteboard" and whiteboard_images(record)
@@ -1171,7 +1130,6 @@ def add_cards(directive, root, records):
                 {"item": item},
                 "media-card-end.html",
             )
-            card["media_card"] = True
             entry += card
             image = nodes.image(
                 uri=preview["image"],
@@ -1183,7 +1141,6 @@ def add_cards(directive, root, records):
             continue
 
         card = component("card.html", {"item": item}, replace=True)
-        card["catalog_card"] = True
         entry += card
 
 
@@ -1286,194 +1243,6 @@ class IndexExplorerHeaderDirective(SphinxDirective):
         return [root]
 
 
-class ExplorerDirective(SphinxDirective):
-    required_arguments = 1
-    option_spec: ClassVar = {
-        "offset": directives.nonnegative_int,
-        "search-variant": search_variant_option,
-        "search_variant": search_variant_option,
-    }
-
-    def run(self):
-        kind = self.arguments[0]
-        if kind not in DIRECTORIES:
-            raise self.error("Unknown explorer kind")
-        records = sorted(
-            (s for s in lookup(self).values() if s["kind"] == kind),
-            key=lambda s: s["id"],
-        )
-        size = page_size(kind)
-        offset = self.options.get("offset", 0)
-        selected = records[offset : offset + size]
-        page = offset // size
-        try:
-            search_control_variant = resolve_search_variant(
-                self.options,
-                self.config.ai_learn_explorer_search_variant,
-                activation_keys=(),
-            )
-        except ValueError as exc:
-            raise self.error(str(exc)) from exc
-        context = {
-            "kind": kind,
-            "label": LABELS[kind],
-            "total": len(records),
-            "count": len(selected),
-            "offset": offset,
-            "page_chunk_size": size,
-            "display_sizes": DISPLAY_SIZES,
-            "tags": sorted({tag for s in selected for tag in s["domains"]}),
-            "previous_page": ("index" if page == 1 else f"page-{page}") if page else "",
-            "next_page": f"page-{page + 2}" if offset + size < len(records) else "",
-            "previous": "",
-            "next": "",
-            "section_registry": safe_json(
-                topic_sections(prompts=_prompts(self.env.app)),
-            ),
-            "search_control_variant": search_control_variant,
-        }
-        catalog = lookup(self)
-        if kind == "topic":
-            context.update(
-                {
-                    "sort_options": [
-                        {"value": "created", "label": "Added"},
-                        {"value": "title", "label": "Topic"},
-                        {"value": "citations", "label": "Citations"},
-                        {"value": "youtube", "label": "YouTube"},
-                        {"value": "github", "label": "GitHub"},
-                        {"value": "reddit", "label": "Reddit"},
-                        {"value": "hackernews", "label": "Hacker News"},
-                        {"value": "x", "label": "X"},
-                    ],
-                }
-            )
-            context["records"] = [
-                {
-                    **record,
-                    "href": "#",
-                    "source_count": len(source_records(record, catalog)),
-                    "metrics": {
-                        key: record.get("metrics", {}).get(key, 0)
-                        for key in (
-                            "citations",
-                            "youtube",
-                            "github",
-                            "reddit",
-                            "hackernews",
-                            "x",
-                        )
-                    },
-                }
-                for record in selected
-            ]
-            root = component("topic-explorer.html", context, replace=True)
-            root["explorer"] = True
-            root["topic_table"] = True
-            add_cards(self, root, selected)
-            return [root]
-        if kind in {"problem", "source", "skill"}:
-            settings = {
-                "problem": {
-                    "item_label": "open problem",
-                    "item_heading": "Open problem",
-                    "explorer_title": "Open Problems Explorer",
-                    "search_placeholder": "Problem, keyword, or status",
-                    "numeric_sort": ["references"],
-                    "sort_options": [
-                        {"value": "created", "label": "Added"},
-                        {"value": "title", "label": "Open problem"},
-                        {"value": "status", "label": "Status"},
-                        {"value": "references", "label": "Linked references"},
-                    ],
-                },
-                "source": {
-                    "item_label": "source",
-                    "item_heading": "Source",
-                    "explorer_title": "Source Library",
-                    "search_placeholder": "Source, publisher, format, or keyword",
-                    "numeric_sort": ["related"],
-                    "sort_options": [
-                        {"value": "created", "label": "Added"},
-                        {"value": "title", "label": "Source"},
-                        {"value": "publisher", "label": "Publisher"},
-                        {"value": "format", "label": "Format"},
-                        {"value": "related", "label": "Related records"},
-                    ],
-                },
-                "skill": {
-                    "item_label": "skill",
-                    "item_heading": "Skill",
-                    "explorer_title": "Skills Library",
-                    "search_placeholder": "Skill, workflow, or keyword",
-                    "numeric_sort": ["sections", "related"],
-                    "sort_options": [
-                        {"value": "created", "label": "Added"},
-                        {"value": "title", "label": "Skill"},
-                        {"value": "sections", "label": "Sections"},
-                        {"value": "related", "label": "Related records"},
-                    ],
-                },
-            }[kind]
-            context.update(settings)
-            enriched = []
-            for record in selected:
-                item = {
-                    **record,
-                    "href": "#",
-                    "related_count": len(related_records(record, catalog)),
-                    "section_count": len(record.get("sections", [])),
-                }
-                if kind == "problem":
-                    item["status"] = record.get("status", "unverified")
-                    item["source_count"] = len(source_records(record, catalog))
-                elif kind == "source":
-                    item["publisher"] = record.get("publisher", "")
-                    item["format"] = record.get("format", "")
-                enriched.append(item)
-            context["records"] = enriched
-            root = component("catalog-explorer.html", context, replace=True)
-            root["explorer"] = True
-            root["catalog_table"] = True
-            add_cards(self, root, selected)
-            return [root]
-        card_settings = {
-            "video": ("video", "videos", "Video, title, or keyword"),
-            "audio": ("audio item", "audio items", "Audio, title, or keyword"),
-            "document": ("document", "documents", "Document, title, or keyword"),
-            "whiteboard": (
-                "whiteboard",
-                "whiteboards",
-                "Whiteboard, title, or keyword",
-            ),
-        }
-        item_label, item_plural, search_placeholder = card_settings.get(
-            kind,
-            (
-                kind.replace("-", " "),
-                kind.replace("-", " ") + "s",
-                "Title, category, or keyword",
-            ),
-        )
-        context.update(
-            {
-                "item_label": item_label,
-                "item_plural": item_plural,
-                "search_placeholder": search_placeholder,
-                "filter_panel_id": f"learn-{kind}-filter-options",
-                "search_input_id": f"learn-{kind}-search",
-                "sort_options": [
-                    {"value": "created", "label": "Added"},
-                    {"value": "title", "label": "Title"},
-                ],
-            }
-        )
-        root = component("explorer-start.html", context, "explorer-end.html")
-        root["explorer"] = True
-        add_cards(self, root, selected)
-        return [root]
-
-
 def _generation_href(app, docname, kind, **params):
     """Resolve one allowlisted generation page with bounded query context."""
     leaf = _STUDIO_LEAF_BY_KIND.get(kind)
@@ -1544,6 +1313,9 @@ def resolve(  # ruff: ignore[too-many-branches]
                     app.builder.get_target_uri(docname), ctx["media"]["src"].lstrip("/")
                 ),
             }
+        if item.get("overview_component"):
+            subject = ctx["subject"]
+            ctx["contents"] = _contents(subject, sections(subject, app), doctree)
         if item.get("overview_component") or item.get("index_explorer_header"):
             for key, leaf in (
                 ("bookmarks_href", "bookmarks/index"),
@@ -1571,9 +1343,6 @@ def resolve(  # ruff: ignore[too-many-branches]
                 ctx["whiteboard_generation_href"] = _whiteboard_generation_href(
                     app, docname, mode=subject["kind"], id=subject["id"]
                 )
-        if item.get("topic_table") or item.get("catalog_table"):
-            for record in ctx.get("records", []):
-                record["href"] = record_href(app, docname, catalog[record["id"]])
         if item.get("media_actions"):
             if ctx.get("subject", {}).get("kind") == "video":
                 ctx["video_generation_href"] = _video_generation_href(
@@ -1797,13 +1566,41 @@ def resolve(  # ruff: ignore[too-many-branches]
                 if target in app.env.found_docs
                 else "#"
             )
-        if item.get("explorer"):
-            parent = docname.rsplit("/", 1)[0]
-            for key in ("next", "previous"):
-                if ctx[key + "_page"]:
-                    ctx[key] = app.builder.get_relative_uri(
-                        docname, parent + "/" + ctx[key + "_page"]
-                    )
+
+
+def _contents(subject, specs, doctree):
+    """List what is on the page of a record, in the order of the page.
+
+    What nobody has written yet is one entry, and so are the switches.
+    """
+    place = {
+        identity: number
+        for number, node in enumerate(doctree.findall(nodes.Element))
+        for identity in node.get("ids", [])
+    }
+    empty = {
+        node["context"]["spec"]["id"]
+        for node in doctree.findall(Component)
+        if node.get("section_component") and not node["context"]["filled"]
+    }
+    groups = (
+        {"id": "missing", "title": "Not written yet"},
+        {"id": "choices", "title": "Prompts and skills"},
+    )
+    rows = [
+        spec
+        for spec in specs
+        if spec["id"] not in empty
+        and spec["kind"] not in {"overview", "prompt-group", "skill-group"}
+    ]
+    found = [
+        {**row, "anchor": f"learn-{subject['id']}-{row['id']}"}
+        for row in (*rows, *groups)
+    ]
+    return sorted(
+        (row for row in found if row["anchor"] in place),
+        key=lambda row: place[row["anchor"]],
+    )
 
 
 def page_context(app, pagename, templatename, context, doctree):
@@ -1816,16 +1613,7 @@ def page_context(app, pagename, templatename, context, doctree):
     if not markers:
         return None
     subject = markers[0]["subject"]
-    specs = sections(subject, app)
-    for spec in specs:
-        spec["anchor"] = "learn-" + subject["id"] + "-" + spec["id"]
-    # Only include real RST targets, allowing authors to use a subset manually.
-    ids = {
-        identity
-        for node in doctree.findall(nodes.Element)
-        for identity in node.get("ids", [])
-    }
-    specs = [s for s in specs if s["anchor"] in ids]
+    contents = _contents(subject, sections(subject, app), doctree)
     catalog = {s["id"]: s for s in app._ai_learn_catalog["subjects"]}
     related_kind = "topic"
     related = [
@@ -1833,7 +1621,7 @@ def page_context(app, pagename, templatename, context, doctree):
     ][:6]
     context.update(
         learn_subject=subject,
-        learn_sections=specs,
+        learn_sections=contents,
         learn_revision=app._ai_learn_catalog["revision"],
         learn_site=app.config.ai_learn_site_id,
         learn_related=[{**s, "href": record_href(app, pagename, s)} for s in related],
@@ -1858,7 +1646,7 @@ def setup_pages(app):
     app.add_js_file("section-generation.js", defer="defer", priority=609)
     app.add_js_file("overview-generation.js", defer="defer", priority=610)
     app.add_js_file("topic.js", defer="defer", priority=611)
-    app.add_js_file("generation-feedback.js", defer="defer", priority=612)
+    app.add_js_file("rating.js", defer="defer", priority=612)
     app.add_js_file("generation-context.js", defer="defer", priority=613)
     # After generation-ui.js (606), whose discovery it shares; before the
     # studios (615-619), which read its answers.
@@ -1901,6 +1689,5 @@ def setup_pages(app):
     app.add_directive("ai-whiteboard-gallery", WhiteboardGalleryDirective)
     app.add_directive("ai-topic-user-library", UserLibraryDirective)
     app.add_directive("ai-index-explorer-header", IndexExplorerHeaderDirective)
-    app.add_directive("ai-topic-explorer", ExplorerDirective)
     app.connect("doctree-resolved", resolve)
     app.connect("html-page-context", page_context, priority=900)

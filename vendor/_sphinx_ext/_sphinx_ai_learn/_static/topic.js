@@ -14,12 +14,6 @@
       return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '';
     } catch { return ''; }
   };
-  // Resolve a link of a fetched page against that page; http(s) or nothing.
-  const rebase = (element, attribute, base) => {
-    let href = '';
-    try { const url = new URL(element.getAttribute(attribute), base); href = url.protocol === 'https:' || url.protocol === 'http:' ? url.href : ''; } catch { href = ''; }
-    if (href) element.setAttribute(attribute, href); else element.removeAttribute(attribute);
-  };
   const safeLink = (label, target) => { const a = text('a', label), href = safeHref(target); if (href) a.href = href; return a; };
   const download = (value, name, type='application/json') => {
     const blob = new Blob([typeof value === 'string' ? value : JSON.stringify(value, null, 2)], {type});
@@ -60,6 +54,10 @@
     function apply(site,state) {
       const rows=sites.get(site)||[];
       for (const input of rows) input.checked=state[input.getAttribute(toggleAttr)]!==false;
+      for (const host of all(document,'['+controlsAttr+']')) {
+        const own=rows.filter(input=>host.contains(input)), count=one(host,'[data-shown-count]');
+        if (count) count.textContent=own.filter(input=>input.checked).length+' of '+own.length+' shown';
+      }
       all(document,'[data-learn-page]').filter(page=>page.dataset.site===site).forEach(page=>{
         for (const [id,enabled] of Object.entries(state)) {
           const section=all(page,'.learn-section').find(item=>item.dataset.section===id);
@@ -147,7 +145,18 @@
     bookmark?.addEventListener('click',()=>{try{const saved=bookmark.getAttribute('aria-pressed')!=='true';localStorage.setItem(bookmarkKey,String(saved));bookmark.setAttribute('aria-pressed',String(saved));bookmark.textContent=saved?'Bookmarked':'Bookmark';}catch{announce('Browser storage is unavailable.');}});
     reading?.addEventListener('change',()=>{try{localStorage.setItem(readingKey,reading.value);}catch{announce('Browser storage is unavailable.');}});
     one(page,'[data-copy-url]')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.href);announce('Page URL copied.');}catch{announce('Copy the URL from your browser address bar.');}});
-    function revealHash(){let id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return;}const target=document.getElementById(id);if(!target)return;const section=one(target,'.learn-section')||target.closest('.learn-section')||(target.closest('section')&&one(target.closest('section'),'.learn-section'));if(section){one(section,'.learn-section-content').hidden=false;const button=one(section,'[data-collapse]');button.textContent='Hide content';button.setAttribute('aria-expanded','true');}}
+    /** A link to a part of the page shows it, also when it is closed or switched off. */
+    function revealHash() {
+      let target=null;
+      try { target=document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch { return; }
+      if (!target || !page.contains(target)) return;
+      const place=target.closest('section'), next=target.nextElementSibling;
+      const closed=target.closest('details') || (next?.matches('details') ? next : null);
+      if (closed) closed.open=true;
+      if (place) place.hidden=false;
+      if (one(place,':scope > .learn-section > .learn-section-content')?.hidden) one(place,':scope > .learn-section [data-collapse]')?.click();
+      target.scrollIntoView();
+    }
     window.addEventListener('hashchange',revealHash);revealHash();
     const search=one(page,'[data-topic-search]'), results=one(search,'[data-search-results]');
     search?.addEventListener('submit',event=>{
@@ -277,163 +286,6 @@
   // exactly one 12-record shard.  Filtering continues to describe the loaded
   // snapshot honestly rather than pretending client-side search covers records
   // that have not been fetched.
-  all(document,'[data-learn-explorer]').forEach(explorer=>{
-    const form=one(explorer,'[data-explorer-controls]');
-    if(!form)return;
-    const tbody=one(explorer,'tbody'), host=tbody||one(explorer,'.learn-items'), status=one(explorer,'[data-explorer-status]');
-    if(!host||!status)return;
-    const itemSelector=tbody?'.learn-topic-row':'.learn-card', nodeFor=item=>tbody?item:item.closest('.learn-entry');
-    const items=tbody?all(tbody,itemSelector):all(explorer,itemSelector);
-    const sortable=new Set([...form.elements.sort.options].map(option=>option.value));
-    const numeric=new Set((explorer.dataset.numericSort||'').split(' ').filter(Boolean));
-    const itemLabel=explorer.dataset.itemLabel||explorer.dataset.kind||'item', itemPlural=explorer.dataset.itemPlural||itemLabel+'s';
-    const total=Math.max(0,Number(explorer.dataset.total)||items.length), offset=Math.max(0,Number(explorer.dataset.offset)||0);
-    const chunkSize=Math.max(1,Number(explorer.dataset.pageChunkSize)||12), displaySelect=one(form,'[data-display-size]');
-    const displaySizes=new Set([...displaySelect.options].map(option=>Number(option.value)).filter(Number.isFinite));
-    const defaultLimit=displaySizes.has(12)?12:Math.min(...displaySizes), params=new URLSearchParams(location.search);
-    const requestedLimit=Number(params.get('limit'));
-    let presetLimit=displaySizes.has(requestedLimit)?requestedLimit:defaultLimit, visibleLimit=presetLimit;
-    let nextLink=one(explorer,'[data-explorer-next]'), nextHref=nextLink?.href||'', loading=false;
-    const loadMore=one(explorer,'[data-display-load-more]'), displaySummary=one(explorer,'[data-display-summary]');
-    const fallbackLinks=one(explorer,'[data-explorer-fallback-links]'), seenPages=new Set();
-    if(nextHref)seenPages.add(new URL(location.pathname,location.origin).href);
-    if(displaySelect)displaySelect.value=String(presetLimit);
-    if(nextLink)nextLink.hidden=true;
-    const defaultDirection=key=>['title','status','publisher','format'].includes(key)?'asc':'desc';
-    let sort=sortable.has(params.get('sort'))?params.get('sort'):(sortable.has('created')?'created':[...sortable][0]);
-    let direction=params.get('dir')==='asc'||params.get('dir')==='desc'?params.get('dir'):defaultDirection(sort);
-    const directionButton=one(form,'[data-explorer-direction]');
-    const filterToggle=one(form,'[data-explorer-filter-toggle]'), filterOptions=one(form,'[data-explorer-filter-options]');
-    const hasAdvancedState=p=>Boolean(
-      p.get('category')||
-      (p.get('timeframe')&&p.get('timeframe')!=='all')||
-      (p.get('limit')&&Number(p.get('limit'))!==defaultLimit)||
-      (p.get('sort')&&p.get('sort')!==(sortable.has('created')?'created':[...sortable][0]))||
-      (p.get('dir')&&p.get('dir')!==defaultDirection(sortable.has(p.get('sort'))?p.get('sort'):sort))
-    );
-    function setFilterOptions(expanded){
-      if(!filterToggle||!filterOptions)return;
-      filterOptions.hidden=!expanded;
-      filterToggle.setAttribute('aria-expanded',String(expanded));
-      filterToggle.setAttribute('aria-label',expanded?'Hide search options':'More search options');
-      filterToggle.title=expanded?'Fewer options':'More options';
-    }
-    setFilterOptions(hasAdvancedState(params));
-    filterToggle?.addEventListener('click',()=>setFilterOptions(filterToggle.getAttribute('aria-expanded')!=='true'));
-    for(const name of ['q','category','timeframe'])if(params.has(name)&&form.elements[name])form.elements[name].value=params.get(name);
-    if(form.elements.sort)form.elements.sort.value=sort;
-    function syncSortControls(){
-      if(form.elements.sort)form.elements.sort.value=sort;
-      if(directionButton){
-        directionButton.textContent=direction==='asc'?'↑ Asc':'↓ Desc';
-        directionButton.title=direction==='asc'?'Ascending order; activate to reverse':'Descending order; activate to reverse';
-        directionButton.setAttribute('aria-label',directionButton.title);
-      }
-      all(explorer,'[data-sort-key]').forEach(button=>{const active=button.dataset.sortKey===sort;button.setAttribute('aria-pressed',String(active));button.dataset.direction=active?direction:'';});
-    }
-    function withinTimeframe(item,value){
-      if(!value||value==='all')return true;
-      const days=Number(value.slice(0,-1));if(!Number.isFinite(days))return true;
-      const at=Date.parse(item.dataset.created);if(!Number.isFinite(at))return false;
-      return Date.now()-at<=days*86400000;
-    }
-    function sortItems(){
-      items.sort((a,b)=>{
-        let av=a.dataset[sort]||'',bv=b.dataset[sort]||'';
-        if(numeric.has(sort)){av=Number(av||0);bv=Number(bv||0);}
-        const cmp=numeric.has(sort)?av-bv:String(av).localeCompare(String(bv));
-        return direction==='asc'?cmp:-cmp;
-      });
-      items.forEach(item=>host.append(nodeFor(item)));
-      syncSortControls();
-    }
-    function updateUrl(){
-      const url=new URL(location.href);
-      for(const name of ['q','category','timeframe']){
-        const value=form.elements[name]?.value||'';
-        if(value&&value!=='all')url.searchParams.set(name,value);else url.searchParams.delete(name);
-      }
-      if(presetLimit===defaultLimit)url.searchParams.delete('limit');else url.searchParams.set('limit',String(presetLimit));
-      url.searchParams.set('sort',sort);url.searchParams.set('dir',direction);
-      history.replaceState(null,'',url);
-    }
-    function apply(update=false){
-      const q=form.elements.q.value.trim().toLowerCase(), category=form.elements.category.value, timeframe=form.elements.timeframe.value;
-      sortItems();
-      let matching=0, shown=0;
-      for(const item of items){
-        const categories=(item.dataset.categories||'').split(' ').filter(Boolean);
-        const match=(!q||item.textContent.toLowerCase().includes(q))&&(!category||categories.includes(category))&&withinTimeframe(item,timeframe);
-        if(match)matching++;
-        const visible=match&&shown<visibleLimit;if(visible)shown++;
-        nodeFor(item).hidden=!visible;
-      }
-      const loaded=items.length, loadedEnd=Math.min(total,offset+loaded), noun=matching===1?itemLabel:itemPlural;
-      status.textContent='Showing '+shown+' of '+matching+' matching '+noun+' in '+loaded+' loaded record'+(loaded===1?'':'s')+'.';
-      if(displaySummary){const start=loaded?offset+1:0;displaySummary.textContent='Catalog records '+start+'–'+loadedEnd+' of '+total+'.';}
-      if(loadMore){loadMore.hidden=(!nextHref&&matching<=visibleLimit);loadMore.disabled=loading;loadMore.textContent=loading?'Loading…':'Load '+chunkSize+' more';}
-      if(fallbackLinks)fallbackLinks.dataset.enhanced='true';
-      if(update)updateUrl();
-    }
-    function addCategoryOptions(){
-      const known=new Set([...form.elements.category.options].map(option=>option.value));
-      for(const item of items)for(const tag of (item.dataset.categories||'').split(' '))if(tag&&!known.has(tag)){known.add(tag);form.elements.category.append(new Option(tag,tag));}
-    }
-    async function fetchNextChunk(){
-      if(!nextHref||loading)return false;
-      loading=true;apply();
-      try {
-        const url=new URL(nextHref,location.href);
-        if(url.origin!==location.origin||seenPages.has(url.href))throw new Error('unsafe or repeated explorer page');
-        const response=await fetch(url,{signal:AbortSignal.timeout(10000),credentials:'same-origin',cache:'no-store',redirect:'error'});if(!response.ok)throw new Error('explorer page unavailable');
-        const reader=response.body?.getReader();if(!reader)throw new Error('stream unavailable');
-        let length=0;const chunks=[];
-        while(true){const {value,done}=await reader.read();if(done)break;length+=value.length;if(length>2*1024*1024){await reader.cancel();throw new Error('explorer page too large');}chunks.push(value);}
-        const buffer=new Uint8Array(length);let cursor=0;for(const chunk of chunks){buffer.set(chunk,cursor);cursor+=chunk.length;}
-        const doc=new DOMParser().parseFromString(new TextDecoder().decode(buffer),'text/html');
-        const incoming=one(doc,'[data-learn-explorer]');if(!incoming||incoming.dataset.kind!==explorer.dataset.kind)throw new Error('explorer kind mismatch');
-        const incomingHost=tbody?one(incoming,'tbody'):one(incoming,'.learn-items');if(!incomingHost)throw new Error('explorer host missing');
-        const incomingItems=tbody?all(incomingHost,itemSelector):all(incoming,itemSelector);
-        if(!incomingItems.length||incomingItems.length>chunkSize)throw new Error('invalid explorer shard size');
-        seenPages.add(url.href);
-        if(tbody){
-          for(const row of incomingItems){for(const link of all(row,'[href]'))rebase(link,'href',url);for(const image of all(row,'[src]'))rebase(image,'src',url);const cloned=document.importNode(row,true);host.append(cloned);items.push(cloned);}
-        }else{
-          for(const item of incomingItems){const entry=item.closest('.learn-entry');if(!entry)throw new Error('card entry missing');for(const link of all(entry,'[href]'))rebase(link,'href',url);for(const image of all(entry,'[src]'))rebase(image,'src',url);const cloned=document.importNode(entry,true);host.append(cloned);const card=one(cloned,itemSelector);if(card)items.push(card);}
-        }
-        const after=one(incoming,'[data-explorer-next]');if(after)rebase(after,'href',url);nextHref=after?.getAttribute('href')||'';
-        if(nextLink){if(nextHref){nextLink.href=nextHref;}else{nextLink.remove();nextLink=null;}}
-        addCategoryOptions();decorateWhiteboards();return true;
-      } finally {loading=false;}
-    }
-    async function ensureLoaded(target){
-      // Automatic work is bounded by the largest allowlisted preset (150).  It
-      // loads by record count, not by filter matches, avoiding unbounded scans
-      // for a rare query across a very large static catalog.
-      while(items.length<target&&nextHref){const before=items.length;try{if(!await fetchNextChunk())break;}catch{if(nextLink)nextLink.hidden=false;status.textContent='Could not load more items. Use the next-page link or try again.';break;}if(items.length<=before)break;}
-      apply();
-    }
-    form.addEventListener('submit',event=>{event.preventDefault();apply(true);});
-    form.addEventListener('input',event=>{if(event.target===form.elements.sort||event.target===displaySelect||event.isComposing)return;apply(true);});
-    form.elements.q?.addEventListener('compositionend',()=>apply(true));
-    form.elements.q?.addEventListener('search',()=>apply(true));
-    form.elements.sort?.addEventListener('change',()=>{const next=form.elements.sort.value;if(!sortable.has(next))return;sort=next;direction=defaultDirection(sort);apply(true);});
-    displaySelect?.addEventListener('change',async()=>{const value=Number(displaySelect.value);if(!displaySizes.has(value))return;presetLimit=value;visibleLimit=value;updateUrl();await ensureLoaded(value);setFilterOptions(true);});
-    directionButton?.addEventListener('click',()=>{direction=direction==='asc'?'desc':'asc';apply(true);});
-    one(form,'[data-explorer-reset]')?.addEventListener('click',()=>{form.reset();sort=sortable.has('created')?'created':[...sortable][0];direction=defaultDirection(sort);presetLimit=defaultLimit;visibleLimit=defaultLimit;if(displaySelect)displaySelect.value=String(defaultLimit);setFilterOptions(false);apply(true);});
-    all(explorer,'[data-sort-key]').forEach(button=>button.addEventListener('click',()=>{const next=button.dataset.sortKey;if(!sortable.has(next))return;if(sort===next)direction=direction==='asc'?'desc':'asc';else{sort=next;direction=defaultDirection(next);}apply(true);}));
-    loadMore?.addEventListener('click',async()=>{visibleLimit+=chunkSize;await ensureLoaded(visibleLimit);});
-    window.addEventListener('popstate',async()=>{
-      const p=new URLSearchParams(location.search);
-      for(const name of ['q','category','timeframe'])if(form.elements[name])form.elements[name].value=p.get(name)||(name==='timeframe'?'all':'');
-      const requested=p.get('sort');sort=sortable.has(requested)?requested:(sortable.has('created')?'created':[...sortable][0]);
-      direction=p.get('dir')==='asc'||p.get('dir')==='desc'?p.get('dir'):defaultDirection(sort);
-      const requestedDisplay=Number(p.get('limit'));presetLimit=displaySizes.has(requestedDisplay)?requestedDisplay:defaultLimit;visibleLimit=presetLimit;if(displaySelect)displaySelect.value=String(presetLimit);
-      setFilterOptions(hasAdvancedState(p));await ensureLoaded(presetLimit);
-    });
-    apply();ensureLoaded(presetLimit);
-  });
-
   // Whiteboard viewer: no external lightbox dependency. The modal is built from
   // the rendered Sphinx images so versioned documentation paths keep working.
   function whiteboardHost(image) {
@@ -593,5 +445,6 @@
     openWhiteboardViewer(image);
   },true);
   decorateWhiteboards();
-
+  // A list has made new cards.
+  document.addEventListener('ai-learn-list-shown',decorateWhiteboards);
 })();
