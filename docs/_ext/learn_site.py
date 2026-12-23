@@ -173,8 +173,6 @@ class SiteConfig:
         ``ai_learn_*`` options of the extension.
     media : bool
         ``ai_learn_media``.
-    youtube_subscribe_url : str
-        ``ai_learn_youtube_subscribe_url``.
     stack_source : str
         ``vendored``, ``installed`` or an absolute ``_sphinx_ext`` path.
     manifest : bool
@@ -196,7 +194,6 @@ class SiteConfig:
     runtime: str
     media: bool
     explorer_search_variant: str
-    youtube_subscribe_url: str
     stack_source: str
     manifest: bool
     endpoint: Endpoint
@@ -266,7 +263,10 @@ def _table(data: Mapping, name: str, allowed: set[str]) -> Mapping:
             "secrets; see docs/guide/endpoints.rst"
         )
     if unknown:
-        raise SiteConfigError(f"site.toml: unknown key(s) in [{name}]: {unknown}")
+        raise SiteConfigError(
+            f"site.toml: unknown key(s) in [{name}]: {unknown}. Correct the name or remove the "
+            "key; CHANGELOG.md names the keys that are gone"
+        )
     return table
 
 
@@ -570,7 +570,6 @@ def load_site_config(path: Path, environ: Mapping[str, str] | None = None) -> Si
             "runtime",
             "media",
             "explorer_search_variant",
-            "youtube_subscribe_url",
         },
     )
     stack = _table(data, "stack", {"source"})
@@ -636,9 +635,6 @@ def load_site_config(path: Path, environ: Mapping[str, str] | None = None) -> Si
         runtime=runtime,
         media=media,
         explorer_search_variant=variant,
-        youtube_subscribe_url=_text(
-            learn, "youtube_subscribe_url", "", where="ai_learn", limit=2048
-        ),
         stack_source=source,
         manifest=manifest,
         endpoint=_endpoint(endpoint_table, runtime, environ),
