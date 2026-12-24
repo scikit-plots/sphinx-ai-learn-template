@@ -1,0 +1,112 @@
+# .github/workflows/feedback-backup.yml — a second place for what readers answer.
+#
+# Copies the approved ratings and page feedback of this site to
+# <owner>/<repository>-feedback-backup, on GitHub, Hugging Face, GitLab,
+# Bitbucket or Codeberg. It works in every copy of the template as it is.
+#
+# By hand: Actions > Feedback backup > Run workflow. It only compares until
+# "Only compare" is switched off.
+# Every night: when the repository variable FEEDBACK_BACKUP_NIGHTLY is `true`.
+#
+# Setup, combinations and repairs: docs/guide/feedback-backup.rst.
+# The list of files is .github/feedback-backup.json. tools/feedback_backup.py
+# is a copy of tools/maint_tools/feedback_backup.py of scikit-plots.
+name: Feedback backup
+
+on:
+  schedule:
+    - cron: "41 3 * * *"
+  workflow_dispatch:
+    inputs:
+      store:
+        description: "Store"
+        type: choice
+        options: [all, learn-ratings, page-feedback]
+        default: all
+      from_platform:
+        description: "Another source (stores: as in feedback-backup.json)"
+        type: choice
+        options: [stores, github, huggingface, gitlab, bitbucket, codeberg]
+        default: stores
+      from_repository:
+        description: "Its owner/name (empty: the site's name with -feedback)"
+        type: string
+        default: ""
+      files:
+        description: "Files of the other source, for example docs/_feedback/**"
+        type: string
+        default: "**"
+      to_platform:
+        description: "The backup (preset: the variable BACKUP_TO)"
+        type: choice
+        options: [preset, github, huggingface, gitlab, bitbucket, codeberg]
+        default: preset
+      to_repository:
+        description: "Its owner/name-backup (empty: the site's name with -feedback-backup)"
+        type: string
+        default: ""
+      only_compare:
+        description: "Only compare, write nothing"
+        type: boolean
+        default: true
+      replace:
+        description: "Remove for good what the source does not have any more (an answer was taken back)"
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: feedback-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: "Copy"
+    # The code that sees the keys is the reviewed main.
+    if: >-
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+      && (github.event_name == 'workflow_dispatch' || vars.FEEDBACK_BACKUP_NIGHTLY == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: feedback-backup
+    permissions:
+      contents: read
+    steps:
+      - name: "📥 The helper and the list of stores"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            tools
+
+      - name: "🗄️ Copy"
+        env:
+          BACKUP_TO: ${{ vars.BACKUP_TO }}
+          BACKUP_GITHUB_KEY: ${{ secrets.BACKUP_GITHUB_KEY }}
+          BACKUP_HUGGINGFACE_KEY: ${{ secrets.BACKUP_HUGGINGFACE_KEY }}
+          BACKUP_GITLAB_KEY: ${{ secrets.BACKUP_GITLAB_KEY }}
+          BACKUP_BITBUCKET_KEY: ${{ secrets.BACKUP_BITBUCKET_KEY }}
+          BACKUP_CODEBERG_KEY: ${{ secrets.BACKUP_CODEBERG_KEY }}
+          BACKUP_GITHUB_READ_KEY: ${{ secrets.BACKUP_GITHUB_READ_KEY || github.token }}
+          BACKUP_HUGGINGFACE_READ_KEY: ${{ secrets.BACKUP_HUGGINGFACE_READ_KEY }}
+          BACKUP_GITLAB_READ_KEY: ${{ secrets.BACKUP_GITLAB_READ_KEY }}
+          BACKUP_BITBUCKET_READ_KEY: ${{ secrets.BACKUP_BITBUCKET_READ_KEY }}
+          BACKUP_CODEBERG_READ_KEY: ${{ secrets.BACKUP_CODEBERG_READ_KEY }}
+          STORE: ${{ inputs.store || 'all' }}
+          FROM_PLATFORM: ${{ inputs.from_platform || 'stores' }}
+          FROM_REPOSITORY: ${{ inputs.from_repository }}
+          FILES: ${{ inputs.files }}
+          TO_PLATFORM: ${{ inputs.to_platform || 'preset' }}
+          TO_REPOSITORY: ${{ inputs.to_repository }}
+          ONLY_COMPARE: ${{ inputs.only_compare || false }}
+          REPLACE: ${{ inputs.replace || false }}
+        run: |
+          set -euo pipefail
+          args=(--store "${STORE}")
+          if [ "${FROM_PLATFORM}" != stores ]; then args+=(--from "${FROM_PLATFORM}${FROM_REPOSITORY:+:${FROM_REPOSITORY}}" --files "${FILES}"); fi
+          if [ "${TO_PLATFORM}" != preset ]; then args+=(--to "${TO_PLATFORM}${TO_REPOSITORY:+:${TO_REPOSITORY}}"); fi
+          if [ "${ONLY_COMPARE}" = true ]; then args+=(--dry-run); fi
+          if [ "${REPLACE}" = true ]; then args+=(--replace); fi
+          python3 -B tools/feedback_backup.py --config .github/feedback-backup.json run "${args[@]}" | tee -a "${GITHUB_STEP_SUMMARY}"

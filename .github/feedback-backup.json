@@ -1,0 +1,12 @@
+{
+  "contract": "ci.feedback-backup.v1",
+  "about": "Where this site keeps the approved answers of its readers; explained in docs/guide/feedback-backup.rst. Without the word \"site\" it is the repository in which the workflow runs, so a copy of the template changes nothing here. The backup is <owner>/<repository>-feedback-backup.",
+  "sites": {
+    "this-site": {
+      "stores": {
+        "learn-ratings": {"files": ["docs/learn-ai/**/feedback/**"]},
+        "page-feedback": {"files": ["docs/_feedback/**"]}
+      }
+    }
+  }
+}

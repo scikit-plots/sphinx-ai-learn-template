@@ -109,6 +109,12 @@ credential with Actions read/write here. Check the connection with **Run workflo
 operation `test` (no checkout, no branch). Locally, the same steps:
 `python tools/learn_content.py apply request.json --request-id <sha256>`.
 
+## Backup of what readers answer
+
+Approved ratings and page feedback are files of this repository. The workflow **Feedback backup** copies them to
+`<owner>/<repository>-feedback-backup`, on GitHub or another platform. It is off until you set a key, and every name
+follows from your repository. Setup in five steps: `docs/guide/feedback-backup.rst`.
+
 ## Where the extension code comes from
 
 | `[stack] source` / `SPHINX_EXT_SOURCE` | Use it when |
