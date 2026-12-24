@@ -11,7 +11,7 @@ import textwrap
 from pathlib import Path
 
 import pytest
-from conftest import run_tool, sphinx_build
+from conftest import VENDORED_FILE, run_tool, sphinx_build
 
 pytestmark = pytest.mark.build
 
@@ -119,7 +119,7 @@ def test_media_on_without_media_members_fails_with_guidance(repo_copy, tmp_path)
 
 
 def test_hand_edited_vendor_file_fails_the_strict_build(repo_copy, tmp_path):
-    target = repo_copy / "vendor" / "_sphinx_ext" / "_search_variant.py"
+    target = repo_copy / "vendor" / "_sphinx_ext" / VENDORED_FILE
     target.write_text(target.read_text(encoding="utf-8") + "# local patch\n", encoding="utf-8")
     result = sphinx_build(repo_copy, tmp_path)
     assert result.returncode != 0

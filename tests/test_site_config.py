@@ -12,7 +12,7 @@ from pathlib import Path
 import learn_site
 import pytest
 import sphinx_ext_vendor as sev
-from conftest import REPO
+from conftest import REPO, VENDORED_FILE
 
 MINIMAL = 'schema = 1\n[project]\nname = "Demo"\n'
 
@@ -185,9 +185,9 @@ def test_missing_profile_packages_fail_with_the_requirements_file():
 
 def test_vendored_tree_problems_is_clean_and_detects_edits(repo_copy):
     assert learn_site.vendored_tree_problems(REPO) == []
-    target = repo_copy / "vendor" / "_sphinx_ext" / "_search_variant.py"
+    target = repo_copy / "vendor" / "_sphinx_ext" / VENDORED_FILE
     target.write_text(target.read_text(encoding="utf-8") + "# edit\n", encoding="utf-8")
-    assert learn_site.vendored_tree_problems(repo_copy) == ["modified: _search_variant.py"]
+    assert learn_site.vendored_tree_problems(repo_copy) == [f"modified: {VENDORED_FILE}"]
 
 
 # ---------------------------------------------------------------------------

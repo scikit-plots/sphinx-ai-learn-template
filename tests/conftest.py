@@ -30,6 +30,11 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "tools"))
 sys.path.insert(0, str(REPO / "docs" / "_ext"))
 
+#: A vendored file for tests that edit one by hand. AI Learn is what this site
+#: is made of, so this file is always there; a helper that upstream shares
+#: between its extensions can go with any update.
+VENDORED_FILE = "_sphinx_ai_learn/__init__.py"
+
 #: Never copied into test sandboxes (build output, caches, VCS metadata).
 _SKIP = shutil.ignore_patterns(
     ".git",
