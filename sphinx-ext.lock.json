@@ -88,7 +88,7 @@
     "_sphinx_ai_learn/_static/section-generation.js": "sha256:576889a14f9dd67b6a944de041cbf7087b3041d7688331fb82fd118e3aae4458",
     "_sphinx_ai_learn/_static/studio-status.js": "sha256:2d0aa2ee4f1ef1ed6f6cc321a28c5c0f1829c60baffa8a4bc45b0dc781d037ca",
     "_sphinx_ai_learn/_static/text-generation-ui.js": "sha256:e487ad9b06209b933bf11fad7d500316444a2a071d2914f30d1a76cac7f85b7e",
-    "_sphinx_ai_learn/_static/topic.css": "sha256:1016c0fb18df3ecc4471b7ad2d79d2b78f9a0f16df9130b62910585d5798a607",
+    "_sphinx_ai_learn/_static/topic.css": "sha256:7a78919e2c4ed48388819b118d9aa43b827378833bac7014b5c95b65c234818c",
     "_sphinx_ai_learn/_static/topic.js": "sha256:d43a82e5304604e35df0b2342a5c3898db65ffd76c30035af2651700d5b2e146",
     "_sphinx_ai_learn/_stores.py": "sha256:441d368dcc88b49c69060060d55dbfc6469cba9892ffc08e5e51b01c2a5fe29b",
     "_sphinx_ai_learn/_templates/learn/ai-lens-profile.html": "sha256:427856167b7c5edb9212a4abd5ca800a25388c989058b7d4a797b55e38d8596b",
@@ -232,12 +232,12 @@
   },
   "schema": "sphinx-ext-vendor.lock.v1",
   "source": {
-    "commit": "7aaba735442d4d3de6fb3a49e09cee8846ac0312",
+    "commit": "ba91004820ed66192a64ad62dcedbe8a226cd7bb",
     "dirty": false,
     "ref": "main",
     "repository": "https://github.com/scikit-plots/scikit-plots.git",
     "subdir": "scikitplot/_externals/_sphinx_ext"
   },
   "tool_version": "1.0.0",
-  "tree_digest": "sha256:5ae28966467f978d3f5dc4c8099e239b8ec2054c2b46fef655e0254c1e800879"
+  "tree_digest": "sha256:e2f2e08459944f0a70d4b60624cc9c099b01f4e14355ffd273471af4822a0531"
 }
