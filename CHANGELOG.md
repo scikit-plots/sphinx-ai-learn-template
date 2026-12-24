@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **A backup of what readers answer**: the workflow **Feedback backup** copies approved ratings and page feedback to
+  `<owner>/<repository>-feedback-backup`, on GitHub, Hugging Face, GitLab, Bitbucket or Codeberg. It runs by hand, and
+  every night once `FEEDBACK_BACKUP_NIGHTLY` is `true`. A clone needs no edit; the guide has a page for the setup.
 - **`[ai_learn] youtube_subscribe_url` is gone from `site.toml`**, and with it the "Subscribe"
   button: the extension no longer has either (scikit-plots#1382), so the key did nothing. A
   site that has the key removes the line; the build stops and names it otherwise.
