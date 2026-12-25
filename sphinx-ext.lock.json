@@ -238,7 +238,7 @@
   },
   "schema": "sphinx-ext-vendor.lock.v1",
   "source": {
-    "commit": "7fa36e1ec8a2c57a9f7e0dc1d2e93f2a81599b70",
+    "commit": "af0e4e9684d7a161256a94b9d5a8155f4773fdb2",
     "dirty": false,
     "ref": "main",
     "repository": "https://github.com/scikit-plots/scikit-plots.git",
