@@ -58,7 +58,7 @@ copier.yml, site.toml.copier  optional generator + `copier update` for derived s
 | Cite a source | `python tools/learn_content.py cite --record ID --section summary --source ID --locator "..."` |
 | Apply a reviewed publication | `python tools/learn_content.py apply file.json [--dry-run]` |
 | Verify vendored code | `python tools/sphinx_ext_vendor.py check` |
-| Update vendored code | `python tools/sphinx_ext_vendor.py sync --upgrade`, or one click: **Actions > Vendor upstream > Run workflow** (optional `ref`: a scikit-plots branch, tag or commit), which tests the result and opens a PR |
+| Update vendored code | `python tools/sphinx_ext_vendor.py sync --upgrade`, or one click: **Actions > Vendor upstream > Run workflow** (optional `ref`: a scikit-plots branch, tag or commit), which tests the result and opens a PR, or renews the open one |
 | Everything CI checks | `make check` · `nox` |
 
 ## Profiles: small to large

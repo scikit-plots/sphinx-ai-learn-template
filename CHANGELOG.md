@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Vendor upstream** keeps one pull request: a new run renews the open one, on the newest default branch. Before, each
+  scikit-plots commit got its own, and two that were open together conflicted in `sphinx-ext.lock.json` once one was
+  merged. Add no commits to that pull request: the next run replaces its branch.
 - **A backup of what readers answer**: the workflow **Feedback backup** copies approved ratings and page feedback to
   `<owner>/<repository>-feedback-backup`, on GitHub, Hugging Face, GitLab, Bitbucket or Codeberg. It runs by hand, and
   every night once `FEEDBACK_BACKUP_NIGHTLY` is `true`. A clone needs no edit; the guide has a page for the setup.

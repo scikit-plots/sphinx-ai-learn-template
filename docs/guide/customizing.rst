@@ -68,7 +68,7 @@ Upgrading
 * **Extension code:** ``python tools/sphinx_ext_vendor.py sync --upgrade``
   re-resolves ``ref`` (default ``main``) and re-vendors. The weekly
   *Vendor upstream* workflow does this, runs the tests and opens one pull
-  request for review.
+  request for review, or renews the open one.
 * **Template improvements:** sites created with ``copier copy`` run
   ``copier update``; sites created with "Use this template" can merge the
   template repository as a second git remote. Your changes stay in ``site.toml``,

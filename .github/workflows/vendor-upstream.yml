@@ -1,8 +1,15 @@
 # .github/workflows/vendor-upstream.yml — propose upstream extension updates.
 #
 # Weekly (or on demand) re-resolve [tool.sphinx-ext-vendor].ref, re-vendor,
-# run the full test suite, and open ONE pull request with the new lock. Nothing
-# is merged automatically: a maintainer reviews the vendored diff like any code.
+# run the full test suite, and open ONE pull request with the new lock, or renew
+# the open one. Nothing is merged automatically: a maintainer reviews the
+# vendored diff like any code.
+#
+# The pull request always comes from the same branch and is put on the newest
+# default branch. A branch for each commit made two of them conflict in the lock
+# as soon as one was merged. vendor/ is complete each time, so the newest one
+# holds everything of the older ones. Add no commits to that branch: the next
+# run replaces it.
 # Requires: Settings > Actions > "Allow GitHub Actions to create pull requests".
 #
 # One click: Actions > Vendor upstream > Run workflow. Leave "ref" empty to
@@ -83,20 +90,41 @@ jobs:
         run: |
           python -m pip install nox
           nox -s tests docs
-      - name: Open or update the pull request
+      - name: Open the pull request, or renew the open one
         if: steps.diff.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           REF: ${{ inputs.ref }}
+          BRANCH: vendor/upstream
         run: |
+          set -euo pipefail
           commit="$(python -c "import json;print(json.load(open('sphinx-ext.lock.json'))['source']['commit'])")"
-          branch="vendor/upstream-${commit:0:12}"
+          title="Vendor scikit-plots _sphinx_ext at ${commit:0:12}"
+          body="Automated re-vendor of scikit-plots \`${commit}\` (requested ref: \`${REF:-[tool.sphinx-ext-vendor].ref}\`). Tests and the strict docs build passed in the workflow. Review the vendored diff and the lock before merging. The next run of this workflow replaces this branch: add no commits to it."
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -c "$branch"
-          git add vendor sphinx-ext.lock.json
-          git commit -m "Vendor scikit-plots _sphinx_ext at ${commit:0:12}"
-          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$branch" --force-with-lease
-          gh pr view "$branch" >/dev/null 2>&1 || gh pr create --head "$branch" \
-            --title "Vendor scikit-plots _sphinx_ext at ${commit:0:12}" \
-            --body "Automated re-vendor of scikit-plots \`${commit}\` (requested ref: \`${REF:-[tool.sphinx-ext-vendor].ref}\`). Tests and the strict docs build passed in the workflow. Review the vendored diff and the lock before merging."
+          # The tests take minutes, and the default branch (HEAD) can move meanwhile.
+          mkdir "${RUNNER_TEMP}/candidate"
+          mv vendor sphinx-ext.lock.json "${RUNNER_TEMP}/candidate/"
+          git fetch --quiet --depth=1 "${remote}" HEAD
+          git switch --quiet --discard-changes --force-create "${BRANCH}" FETCH_HEAD
+          rm -rf vendor sphinx-ext.lock.json
+          mv "${RUNNER_TEMP}/candidate/vendor" "${RUNNER_TEMP}/candidate/sphinx-ext.lock.json" .
+          git add -A -- vendor sphinx-ext.lock.json
+          if git diff --cached --quiet; then
+            echo "It was merged while this job ran: nothing to propose." >> "${GITHUB_STEP_SUMMARY}"
+            exit 0
+          fi
+          python tools/sphinx_ext_vendor.py check
+          git commit --quiet -m "${title}"
+          git push --force "${remote}" "${BRANCH}"
+          # Only an open one of this repository: a merged one stays closed, and
+          # anyone can give a branch of a fork the same name.
+          number="$(gh api "repos/${GITHUB_REPOSITORY}/pulls?state=open&head=${GITHUB_REPOSITORY_OWNER}:${BRANCH}" --jq '.[0].number // empty')"
+          if [ -n "${number}" ]; then
+            gh api --method PATCH "repos/${GITHUB_REPOSITORY}/pulls/${number}" -f "title=${title}" -f "body=${body}" >/dev/null
+            echo "Renewed pull request #${number}." >> "${GITHUB_STEP_SUMMARY}"
+          else
+            gh pr create --head "${BRANCH}" --title "${title}" --body "${body}" >> "${GITHUB_STEP_SUMMARY}"
+          fi
