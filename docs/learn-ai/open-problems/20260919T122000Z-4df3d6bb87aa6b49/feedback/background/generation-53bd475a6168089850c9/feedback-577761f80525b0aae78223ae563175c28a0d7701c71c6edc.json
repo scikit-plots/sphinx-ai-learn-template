@@ -1,0 +1,12 @@
+{
+  "contract": "learn.generation-feedback.v1",
+  "feedback": {
+    "contributor": "Anonymous",
+    "id": "feedback-577761f80525b0aae78223ae563175c28a0d7701c71c6edc",
+    "mode": "quick",
+    "rating": -1
+  },
+  "generation_id": "generation-53bd475a6168089850c9",
+  "record_id": "problem-regression-uncertainty-choice",
+  "section_id": "background"
+}
