@@ -35,6 +35,9 @@ in the message itself.
      - A pull request opened with ``GITHUB_TOKEN`` starts no other workflow (a
        GitHub rule); the run already ran the tests and the strict build. Close and
        reopen the pull request to run CI on it.
+   * - The commits you added to the **Vendor upstream** pull request are gone
+     - The next run replaces its branch. Change extension code upstream; for a
+       change of your own, use another branch.
    * - **Publish** in a studio says the publication was queued, but no draft
        pull request appears
      - Open Actions > **AI Learn reviewed publication**. ``GitHub Actions is not
