@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **`docs/conf.py` no longer sets `ai_learn_explorer_search_variant`**: the extension does not read it any more, so it did
+  nothing. A site made from this template removes the same line. The next extensions warn about it
+  (scikit-plots#1531), and the strict build stops at a warning.
 - **Vendor upstream** keeps one pull request: a new run renews the open one, on the newest default branch. Before, each
   scikit-plots commit got its own, and two that were open together conflicted in `sphinx-ext.lock.json` once one was
   merged. Add no commits to that pull request: the next run replaces its branch.
