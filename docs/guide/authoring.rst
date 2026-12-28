@@ -51,6 +51,48 @@ Rules the tools enforce:
 content; replaying them on the bare structure reproduces ``docs/learn-ai`` byte
 for byte (a test checks this).
 
+Pictures, recordings, films and documents
+-----------------------------------------
+
+The repository of the site holds texts and records. Files have a place of their
+own, and a record only names the file, so a move to another place changes no
+record. Where the places are follows from ``repository_url`` in ``site.toml``:
+
+=========  ==================================================================
+Kind       Place for a site at ``https://github.com/lab/course``
+=========  ==================================================================
+image      ``https://github.com/lab/course-image``
+audio      ``https://github.com/lab/course-audio``
+document   ``https://github.com/lab/course-document``
+video      YouTube shows it, ``lab/course-video`` on Hugging Face keeps it
+=========  ==================================================================
+
+Create a repository when the first file needs it, and make it public, because
+readers load the files from there. Then add a file to your copy of it:
+
+.. code-block:: bash
+
+   git clone https://github.com/lab/course-image ../course-image
+   PYTHONPATH=vendor python -m _sphinx_ext._sphinx_ai_learn._media_cli add plot.png \
+       --root docs/learn-ai --to ../course-image --title "Three samples of a process" \
+       --about topic-gaussian-processes --license CC-BY-4.0 --alt "Three curves"
+
+The command stores the file under the fingerprint of its content, writes a
+receipt beside it, and adds the record. A second run with the same file changes
+nothing. Commit and push both repositories.
+
+A small site can keep its files with its pages. Name a folder below ``docs`` in
+``site.toml``, and use ``--to docs/_static/media``:
+
+.. code-block:: toml
+
+   [media_store]
+   image = "/_static/media"
+
+Name a place also for a GitLab group in a group and for a server of your own,
+because no place follows from their address. ``["github", "huggingface"]``
+names a main place and a copy.
+
 Starting from an empty catalogue
 --------------------------------
 

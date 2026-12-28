@@ -12,7 +12,8 @@ name = {{ project_name | tojson }}
 author = {{ author | tojson }}
 copyright = {{ (year ~ ", " ~ author) | tojson }}
 language = "en"
-# https:// URL of your repository ("" hides the link).
+# https:// URL of your repository ("" hides the link). The places of [media_store]
+# are named after it.
 repository_url = {{ repository_url | tojson }}
 # Canonical https:// base URL of the published site. Leave "" on Read the
 # Docs: READTHEDOCS_CANONICAL_URL is used automatically.
@@ -37,6 +38,15 @@ runtime = "none"
 media = false
 # "pill-overflow" | "classic" — presentation of the explorer search controls.
 explorer_search_variant = "pill-overflow"
+
+[media_store]
+# Where pictures, recordings, films and documents are kept; a record only names the
+# file. Leave this table empty when repository_url is set: a site lab/course then
+# keeps its pictures in the repository lab/course-image, its recordings in
+# lab/course-audio and so on. Without a repository, name a place for each kind,
+# such as a folder of this site. See docs/guide/authoring.rst.
+# image = "/_static/media"
+# audio = ["github", "huggingface"]  # the first is the main place, then the copies
 
 [endpoint]
 # Where the pages' AI requests go: the public base URL of YOUR AI proxy (an HF

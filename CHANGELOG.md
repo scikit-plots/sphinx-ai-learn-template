@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Pictures, recordings, films and documents have a place.** The extension's `_media_cli add` stored a file and wrote its
+  record, and then the build stopped, because no setting of the template said where files are kept. The places now follow
+  from `repository_url` (`lab/course` keeps pictures in `lab/course-image`), and the new, optional table `[media_store]`
+  in `site.toml` names others, such as a folder of the site. A site without stored files builds as before, and an existing
+  `site.toml` needs no edit.
 - **`docs/conf.py` no longer sets `ai_learn_explorer_search_variant`**: the extension does not read it any more, so it did
   nothing. A site made from this template removes the same line. The next extensions warn about it
   (scikit-plots#1531), and the strict build stops at a warning.

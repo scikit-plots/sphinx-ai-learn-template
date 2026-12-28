@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import dataclasses
+import importlib
 import re
 from pathlib import Path
 
@@ -60,6 +61,9 @@ def test_minimal_file_gets_documented_defaults(tmp_path):
             "schema = 1\n[project]\nname = 'x'\nrepository_url = 'http://insecure.example'\n",
             "https://",
         ),
+        (MINIMAL + "[media_store]\npicture = 'github'\n", r"unknown key\(s\) in \[media_store\]"),
+        (MINIMAL + "[media_store]\nimage = true\n", "media_store.image must be a place"),
+        (MINIMAL + "[media_store]\nimage = []\n", "media_store.image must be a place"),
         (MINIMAL + "[stack]\nsource = 'relative/_sphinx_ext'\n", "absolute path"),
         ('schema = 1\n[project]\nname = "x\\u0007"\n', "control characters"),
     ],
@@ -67,6 +71,59 @@ def test_minimal_file_gets_documented_defaults(tmp_path):
 def test_invalid_settings_fail_with_a_named_key(tmp_path, text, message):
     with pytest.raises(learn_site.SiteConfigError, match=message):
         learn_site.load_site_config(write(tmp_path, text), environ={})
+
+
+def extension_stores():
+    """Return the module of the vendored extension that reads the places."""
+    stack = learn_site.resolve_stack(REPO, "vendored")
+    return importlib.import_module(stack.module("_sphinx_ai_learn") + "._stores")
+
+
+def test_places_of_media_files_follow_from_the_repository(tmp_path):
+    named = MINIMAL + 'repository_url = "https://github.com/lab/course"\n'
+    places = "[media_store]\nimage = '/_static/media'\naudio = ['github', 'huggingface']\n"
+
+    def store(text):
+        return learn_site.load_site_config(write(tmp_path, text), environ={}).media_store
+
+    assert store(MINIMAL) == {}
+    assert store(named) == {"site": "https://github.com/lab/course"}
+    assert store(named + places) == {
+        "site": "https://github.com/lab/course",
+        "image": ["/_static/media"],
+        "audio": ["github", "huggingface"],
+    }
+    assert store(MINIMAL + places) == {
+        "image": ["/_static/media"],
+        "audio": ["github", "huggingface"],
+    }
+
+
+@pytest.mark.parametrize(
+    ("url", "image"),
+    [
+        ("https://github.com/lab/course", "lab/course-image"),
+        ("https://github.com/lab/course/", "lab/course-image"),
+        ("https://github.com/lab/course.git", "lab/course-image"),
+        ("https://gitlab.com/lab/course", "lab/course-image"),
+        ("https://codeberg.org/lab/course", "lab/course-image"),
+        # No store follows from these, and a site without stored files must still build.
+        ("https://github.com/lab", None),
+        ("https://gitlab.com/lab/group/course", None),
+        ("https://git.example.org/lab/course", None),
+        ("https://example.org", None),
+        ("https://github.com/lab/course?tab=readme", None),
+    ],
+)
+def test_every_repository_url_gives_a_setting_that_the_extension_reads(tmp_path, url, image):
+    text = MINIMAL + f'repository_url = "{url}"\n'
+    site = learn_site.load_site_config(write(tmp_path, text), environ={})
+    stores = extension_stores().media_stores(site.media_store)
+    assert (stores["image"][0].repository if stores else None) == image
+
+
+def test_media_kinds_are_those_of_the_extension():
+    assert set(learn_site.MEDIA_KINDS) == set(extension_stores().KINDS)
 
 
 def test_environment_overrides_theme_and_validates_it(tmp_path):

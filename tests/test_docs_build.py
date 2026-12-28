@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import base64
 import importlib.util
 import json
 import textwrap
@@ -39,6 +40,31 @@ def add_youtube_video(site: Path) -> None:
     )
     result = run_tool(site, "-c", code)
     assert result.returncode == 0, result.stderr
+
+
+def add_picture(site: Path) -> str:
+    """Add one picture with the extension's own command; return its path in the store."""
+    dot = (
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJg"
+        "gg=="
+    )
+    (site / "dot.png").write_bytes(base64.b64decode(dot))
+    result = run_tool(
+        site,
+        "-m",
+        "_sphinx_ext._sphinx_ai_learn._media_cli",
+        "add",
+        "dot.png",
+        "--root=docs/learn-ai",
+        "--to=docs/_static/media",
+        "--title=A dot",
+        "--about=topic-gaussian-processes",
+        "--alt=One dot",
+        env={"PYTHONPATH": "vendor"},
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    (picture,) = (site / "docs/_static/media/image").rglob("*.png")
+    return picture.relative_to(site / "docs/_static/media").as_posix()
 
 
 def set_site_option(site: Path, old: str, new: str) -> None:
@@ -109,6 +135,35 @@ def test_youtube_media_with_media_off_fails_with_guidance(repo_copy, tmp_path):
     result = sphinx_build(repo_copy, tmp_path)
     assert result.returncode != 0
     assert "embed YouTube media but ai_learn_media is false" in result.stdout + result.stderr
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "address"),
+    [
+        (
+            'repository_url = ""',
+            'repository_url = "https://github.com/lab/course"',
+            "https://raw.githubusercontent.com/lab/course-image/main/{path}",
+        ),
+        ('# image = "/_static/media"', 'image = "/_static/media"', "/_images/{name}"),
+    ],
+    ids=["named after the repository", "a folder of this site"],
+)
+def test_a_stored_picture_is_shown_from_its_place(repo_copy, tmp_path, old, new, address):
+    set_site_option(repo_copy, old, new)
+    picture = add_picture(repo_copy)
+    result = sphinx_build(repo_copy, tmp_path)
+    assert result.returncode == 0, result.stdout + result.stderr
+    shown = address.format(path=picture, name=Path(picture).name)
+    page = tmp_path / "html" / "learn-ai" / "whiteboards" / "index.html"
+    assert shown in page.read_text(encoding="utf-8")
+
+
+def test_a_stored_picture_without_a_place_fails_with_guidance(repo_copy, tmp_path):
+    add_picture(repo_copy)
+    result = sphinx_build(repo_copy, tmp_path)
+    assert result.returncode != 0
+    assert "does not say where these files are kept" in result.stdout + result.stderr
 
 
 def test_media_on_without_media_members_fails_with_guidance(repo_copy, tmp_path):
