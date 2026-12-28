@@ -31,7 +31,7 @@ Read the Docs run.
 ## What is where
 
 ```
-site.toml                 the ONE file you edit: name, theme, site id, runtime, media, stack source
+site.toml                 the ONE file you edit: name, theme, site id, runtime, media and where files are kept, stack source
 docs/learn-ai/**.json     canonical content (the only authoring source; RST is generated)
 docs/conf.py              thin Sphinx config, every value from site.toml
 docs/_ext/learn_site.py   site.toml schema, stack resolution, preflight checks, build manifest

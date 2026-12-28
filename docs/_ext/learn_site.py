@@ -124,9 +124,16 @@ ENDPOINT_ENV = "AI_PROXY_BASE"
 RUNTIME_ENV = "AI_LEARN_RUNTIME"
 #: Chat route every scikit-plots proxy serves below its base URL.
 CHAT_ROUTE = "/v1/chat/completions"
+#: Kinds of files a record can name; the extension keeps the same list (a test
+#: compares them). Each is a key of ``[media_store]``.
+MEDIA_KINDS = ("document", "image", "audio", "video")
 #: Most model ids one site lists; every entry is serialised into every page.
 MAX_ENDPOINT_MODELS = 32
 _ID_RE = re.compile(r"[a-z][a-z0-9_-]{0,63}")
+#: ``https://host/owner/name``. The names of the stores follow only from this
+#: form: an organization has no name, and a GitLab group in a group has no
+#: counterpart on the platform that keeps the films.
+_OWNER_AND_NAME_RE = re.compile(r"https://[^/?#]+/[\w.-]+/[\w.-]+/?")
 #: Provider model ids as proxies route them (``owner/name``, ``name:tag``).
 _MODEL_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}")
 #: Hosts where plain ``http://`` is acceptable: a proxy on the author's machine.
@@ -173,6 +180,8 @@ class SiteConfig:
         ``ai_learn_*`` options of the extension.
     media : bool
         ``ai_learn_media``.
+    media_store : mapping
+        ``ai_learn_media_store``: where the files are kept that records name.
     stack_source : str
         ``vendored``, ``installed`` or an absolute ``_sphinx_ext`` path.
     manifest : bool
@@ -193,6 +202,7 @@ class SiteConfig:
     site_id: str
     runtime: str
     media: bool
+    media_store: Mapping[str, object]
     explorer_search_variant: str
     stack_source: str
     manifest: bool
@@ -292,6 +302,57 @@ def _https_or_empty(value: str, where: str) -> str:
     if not re.fullmatch(r"https://[^\s/@:]+(:\d+)?(/[^\s]*)?", value):
         raise SiteConfigError(f"site.toml: {where} must be an https:// URL or empty, got {value!r}")
     return value
+
+
+def _media_store(table: Mapping, repository_url: str) -> dict[str, object]:
+    """
+    Return ``ai_learn_media_store``: where the files are kept that records name.
+
+    Parameters
+    ----------
+    table : mapping
+        ``[media_store]``: for each kind of :data:`MEDIA_KINDS` one place or a
+        list, the main place first. The extension reads the words.
+    repository_url : str
+        Repository of the site, or ``""``. The names of the stores follow from
+        it: ``lab/course`` keeps its pictures in ``lab/course-image``.
+
+    Returns
+    -------
+    dict
+        Empty when nothing says where files are. A site without stored files
+        builds as before; the first record that names one stops the build.
+
+    Raises
+    ------
+    SiteConfigError
+        When a place is not a text.
+
+    Examples
+    --------
+    >>> _media_store({}, "https://github.com/lab/course")
+    {'site': 'https://github.com/lab/course'}
+    >>> _media_store({"image": "/_static/media"}, "")
+    {'image': ['/_static/media']}
+    >>> _media_store({}, "https://gitlab.com/lab/group/course")
+    {}
+    """
+    places: dict[str, object] = {}
+    for kind, value in table.items():
+        names = [value] if isinstance(value, str) else value
+        if not (
+            isinstance(names, list)
+            and names
+            and all(isinstance(name, str) and name.strip() for name in names)
+        ):
+            raise SiteConfigError(
+                f"site.toml: media_store.{kind} must be a place such as "
+                '"github" or "/_static/media", or a list of places'
+            )
+        places[kind] = names
+    if repository_url and (places or _OWNER_AND_NAME_RE.fullmatch(repository_url)):
+        return {"site": repository_url, **places}
+    return places
 
 
 def _proxy_base(value: str, where: str) -> str:
@@ -548,7 +609,17 @@ def load_site_config(path: Path, environ: Mapping[str, str] | None = None) -> Si
     environ = os.environ if environ is None else environ
     data = _load_toml(path)
     unknown = sorted(
-        set(data) - {"schema", "project", "theme", "ai_learn", "stack", "build", "endpoint"}
+        set(data)
+        - {
+            "schema",
+            "project",
+            "theme",
+            "ai_learn",
+            "media_store",
+            "stack",
+            "build",
+            "endpoint",
+        }
     )
     if unknown:
         raise SiteConfigError(f"site.toml: unknown top-level key(s): {unknown}")
@@ -572,6 +643,7 @@ def load_site_config(path: Path, environ: Mapping[str, str] | None = None) -> Si
             "explorer_search_variant",
         },
     )
+    media_store = _table(data, "media_store", set(MEDIA_KINDS))
     stack = _table(data, "stack", {"source"})
     build = _table(data, "build", {"manifest"})
     endpoint_table = _table(data, "endpoint", {"base", "models", "stub_models"})
@@ -616,16 +688,17 @@ def load_site_config(path: Path, environ: Mapping[str, str] | None = None) -> Si
         stack, "source", "vendored", where="stack", limit=4096
     )
     parse_stack_source(source)  # validates
+    repository_url = _https_or_empty(
+        _text(project, "repository_url", "", where="project", limit=2048),
+        "project.repository_url",
+    )
     return SiteConfig(
         path=path,
         project=name,
         author=author,
         copyright=_text(project, "copyright", author, where="project"),
         language=_text(project, "language", "en", where="project", limit=16),
-        repository_url=_https_or_empty(
-            _text(project, "repository_url", "", where="project", limit=2048),
-            "project.repository_url",
-        ),
+        repository_url=repository_url,
         base_url=_https_or_empty(
             _text(project, "base_url", "", where="project", limit=2048), "project.base_url"
         ),
@@ -634,6 +707,7 @@ def load_site_config(path: Path, environ: Mapping[str, str] | None = None) -> Si
         site_id=site_id,
         runtime=runtime,
         media=media,
+        media_store=_media_store(media_store, repository_url),
         explorer_search_variant=variant,
         stack_source=source,
         manifest=manifest,

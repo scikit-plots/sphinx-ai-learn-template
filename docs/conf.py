@@ -52,6 +52,7 @@ ai_learn_content_root = SITE.content_root
 ai_learn_site_id = SITE.site_id
 ai_learn_runtime = SITE.runtime
 ai_learn_media = SITE.media
+ai_learn_media_store = SITE.media_store
 learn_site_stack_source = STACK.source
 learn_site_repo_root = str(REPO)
 learn_site_manifest = SITE.manifest
