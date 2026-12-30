@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **One page for all media**, `learn-ai/media/index.html`, like the page of the topic prompts: what there is of each medium,
+  its list, its form, and a switch for its section on the pages of topics. The first page and the menu show it in place of
+  the four lists. Their addresses stay as they are, and they stand below the new page. A site made from this template adds
+  `docs/learn-ai/media/index.json` and names `media/index` in `docs/learn-ai/index.json`; without them it builds as before.
 - **Pictures, recordings, films and documents have a place.** The extension's `_media_cli add` stored a file and wrote its
   record, and then the build stopped, because no setting of the template said where files are kept. The places now follow
   from `repository_url` (`lab/course` keeps pictures in `lab/course-image`), and the new, optional table `[media_store]`
