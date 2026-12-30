@@ -48,12 +48,12 @@
     "__init__.py": "sha256:680c6ddfc087d1679abb9bfae69288df9d6300350109375239dc8445bc9efea3",
     "_extension_setup.py": "sha256:2f38b8ef95c6d72288a3a967fff5683e8e0232f4896755d1491c846a2f0a76a0",
     "_sphinx_ai_learn/PUBLICATION_LIFECYCLE.md": "sha256:93f5e2aa35a1b6ed87834fa62b00002aa9f43bbc762aaa35ae26b4686c6ed963",
-    "_sphinx_ai_learn/README.md": "sha256:2b42779c550901330f5e9a5127d1815b734db2bcc7c6445ffc4ad39c770b05dd",
+    "_sphinx_ai_learn/README.md": "sha256:d37f784932bdba42275cf88466b3c8b0e886f1671886e8488351416bf8b4bacd",
     "_sphinx_ai_learn/__init__.py": "sha256:ef076daa3214a47d4abf3803427fcc23bf9137685f13f0fff211f5a08cffc5d7",
     "_sphinx_ai_learn/_credentials.py": "sha256:d9639d8844b22c09de4260eb63a30c7665c8f249be278bf9a2750e793a9b10b7",
     "_sphinx_ai_learn/_endpoint.py": "sha256:1dc06263a2f4982a54e60738853a2dcffb433e532fcb4460580370592ac9df82",
     "_sphinx_ai_learn/_explorer.py": "sha256:2ffec77f410851476101830ee5d0febd1d2b17d66ec59d727304a0e37907f660",
-    "_sphinx_ai_learn/_form.py": "sha256:9fa214a3c0fbd5a91f39e788c14412949b0e906fd055b42d292fee83c92dcfcc",
+    "_sphinx_ai_learn/_form.py": "sha256:4b3d412326c2bf8bf41442008be6b02ff494fe3d8bcfed888bbca8fdbfeec661",
     "_sphinx_ai_learn/_generation.py": "sha256:d39cf48c43e07940d0d936ba72f66b36b69fe2e08be89f98ab0c3aaff8e48ddb",
     "_sphinx_ai_learn/_join.py": "sha256:02eae407b133001c80d7439ab4c8e4659bcc8bc90457bef72822e28643c00853",
     "_sphinx_ai_learn/_materialize.py": "sha256:944e1c539d0ec7f8572b860f6244c7a2bfaf35eef437595ac3c120921cc12357",
@@ -237,12 +237,12 @@
   },
   "schema": "sphinx-ext-vendor.lock.v1",
   "source": {
-    "commit": "0554fd35e33dcc61c2b9c9cf60d100c981d36193",
+    "commit": "fff189349f09118d3ca07c7a35ed235e784ae67e",
     "dirty": false,
     "ref": "main",
     "repository": "https://github.com/scikit-plots/scikit-plots.git",
     "subdir": "scikitplot/_externals/_sphinx_ext"
   },
   "tool_version": "1.0.0",
-  "tree_digest": "sha256:89c596034c2c8f67fc936dc95f0680d9269fbb046bdc62e4121f68ab25015776"
+  "tree_digest": "sha256:99673db38a88fd73accb1ffa1c560c2a5e096d41ec5a2b8d5e42c56fd210144a"
 }
