@@ -1,6 +1,6 @@
 {
   "contract": "learn.page.v1",
-  "description": "Create a narrated audio explanation from a Topic, Source, or prompt.",
+  "description": "An explanation to listen to.",
   "hide_secondary_sidebar": true,
   "kind": "audio",
   "title": "Create an Audio",

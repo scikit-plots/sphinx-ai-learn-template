@@ -1,6 +1,6 @@
 {
   "contract": "learn.page.v1",
-  "description": "Create a Source catalog draft from a real source URL and user-supplied source context; AI may summarize but must not invent the source.",
+  "description": "A paper, a book or a page that topics can point to. Enter its address and its text.",
   "hide_secondary_sidebar": true,
   "kind": "source",
   "title": "Add a Source",

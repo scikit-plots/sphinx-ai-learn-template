@@ -1,6 +1,6 @@
 {
   "contract": "learn.page.v1",
-  "description": "Create a source-aware video generation request from a Topic, Source, URL, or prompt.",
+  "description": "A short film that explains a topic, a source or your own words.",
   "hide_secondary_sidebar": true,
   "kind": "video",
   "title": "Create a Video",
