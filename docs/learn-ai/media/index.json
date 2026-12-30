@@ -1,0 +1,7 @@
+{
+  "contract": "learn.page.v1",
+  "description": "Whiteboards, videos, audio and documents about the topics of this site.",
+  "hide_secondary_sidebar": true,
+  "title": "Media",
+  "view": "media-library"
+}

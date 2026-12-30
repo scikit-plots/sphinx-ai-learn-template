@@ -82,9 +82,17 @@ def test_strict_build_produces_the_site_and_a_manifest(repo_copy, tmp_path):
         "index.html",
         "learn-ai/index.html",
         "learn-ai/topics/index.html",
+        "learn-ai/media/index.html",
         "guide/index.html",
     ):
         assert (html / page).is_file(), page
+    # The first page leads to one page of all media, and that one to the list and the form of each.
+    first = (html / "learn-ai/index.html").read_text(encoding="utf-8")
+    media = (html / "learn-ai/media/index.html").read_text(encoding="utf-8")
+    assert 'href="media/index.html"' in first
+    for kind in ("whiteboards", "videos", "audios", "documents"):
+        assert f'href="../{kind}/index.html"' in media, kind
+        assert f'href="../{kind}/new.html"' in media, kind
     # Same public route as the upstream site for the same record identity.
     assert (html / "learn-ai/topics/20260919T121000Z-3034d9c9e8aa7e29/index.html").is_file()
     manifest = json.loads((html / "build-manifest.json").read_text(encoding="utf-8"))
