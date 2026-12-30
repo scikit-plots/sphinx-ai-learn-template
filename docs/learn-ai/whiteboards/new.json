@@ -1,6 +1,6 @@
 {
   "contract": "learn.page.v1",
-  "description": "Create a source-aware visual explanation from a Topic, Source, or prompt.",
+  "description": "One picture that explains: ideas, steps and how they belong together.",
   "hide_secondary_sidebar": true,
   "kind": "whiteboard",
   "title": "Create a Whiteboard",

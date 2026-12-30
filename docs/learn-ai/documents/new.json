@@ -1,6 +1,6 @@
 {
   "contract": "learn.page.v1",
-  "description": "Create a durable written learning artifact from a Topic, Source, or prompt.",
+  "description": "A text to read, keep or hand out.",
   "hide_secondary_sidebar": true,
   "kind": "document",
   "title": "Create a Document",
