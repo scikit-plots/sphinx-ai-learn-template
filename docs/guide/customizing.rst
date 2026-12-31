@@ -38,6 +38,32 @@ The tool computes the dependency closure itself (the media profile also brings
 ``_sphinx_youtube_core``) and refuses to run while any conditional dependency
 upstream is undeclared.
 
+Search pages where a reader can look further
+--------------------------------------------
+
+Below a draft, and on the page of each topic, source and open problem, AI Learn
+shows links to look further: first the pages of your own site about the same
+title, then the search pages that you name in ``site.toml``:
+
+.. code-block:: toml
+
+   [look_further]
+   "Wikipedia" = "https://en.wikipedia.org/w/index.php?search={title}"
+   "Open Library" = "https://openlibrary.org/search?q={title}"
+
+To find the address of a search page, search there for one word, copy the
+address, and put ``{title}`` where the word stands. A site about films needs
+other pages than one about papers, and a German site the German page.
+
+* The order in the file is the order on the page, and 12 is the most.
+* The address begins with ``https://`` and has ``{title}`` once, behind the name
+  of the server.
+* A title in any script goes along whole. Nothing is sent before a reader
+  presses a link.
+
+A mistake stops the build with the name of the entry. Without the table there
+are only the links to pages of your own site.
+
 Where the extension code comes from
 -----------------------------------
 

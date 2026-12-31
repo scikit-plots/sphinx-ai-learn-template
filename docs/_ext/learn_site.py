@@ -67,6 +67,7 @@ __all__ = [
     "SiteConfigError",
     "Stack",
     "assistant_settings",
+    "check_look_further",
     "enabled_profiles",
     "learn_endpoint_settings",
     "load_site_config",
@@ -182,6 +183,8 @@ class SiteConfig:
         ``ai_learn_media``.
     media_store : mapping
         ``ai_learn_media_store``: where the files are kept that records name.
+    look_further : mapping
+        ``ai_learn_look_further``: the address of each search page by its name.
     stack_source : str
         ``vendored``, ``installed`` or an absolute ``_sphinx_ext`` path.
     manifest : bool
@@ -203,6 +206,7 @@ class SiteConfig:
     runtime: str
     media: bool
     media_store: Mapping[str, object]
+    look_further: Mapping[str, object]
     explorer_search_variant: str
     stack_source: str
     manifest: bool
@@ -353,6 +357,14 @@ def _media_store(table: Mapping, repository_url: str) -> dict[str, object]:
     if repository_url and (places or _OWNER_AND_NAME_RE.fullmatch(repository_url)):
         return {"site": repository_url, **places}
     return places
+
+
+def _look_further(data: Mapping) -> Mapping[str, object]:
+    """Return ``[look_further]``. Its owner chooses the names, so none is unknown."""
+    table = data.get("look_further", {})
+    if not isinstance(table, dict):
+        raise SiteConfigError("site.toml: [look_further] must be a table")
+    return table
 
 
 def _proxy_base(value: str, where: str) -> str:
@@ -616,6 +628,7 @@ def load_site_config(path: Path, environ: Mapping[str, str] | None = None) -> Si
             "theme",
             "ai_learn",
             "media_store",
+            "look_further",
             "stack",
             "build",
             "endpoint",
@@ -708,6 +721,7 @@ def load_site_config(path: Path, environ: Mapping[str, str] | None = None) -> Si
         runtime=runtime,
         media=media,
         media_store=_media_store(media_store, repository_url),
+        look_further=_look_further(data),
         explorer_search_variant=variant,
         stack_source=source,
         manifest=manifest,
@@ -985,6 +999,44 @@ def check_members(stack: Stack, *, media: bool, runtime: str) -> None:
         f"this configuration (media={media}, runtime={runtime!r}) needs {missing}, "
         f"which the {stack.source} stack does not contain: {how}"
     )
+
+
+def check_look_further(stack: Stack, searches: Mapping[str, object]) -> None:
+    """
+    Fail with instructions when a search page of ``[look_further]`` cannot be used.
+
+    Parameters
+    ----------
+    stack : Stack
+        The resolved stack.
+    searches : mapping
+        The address of each search page by its name.
+
+    Raises
+    ------
+    SiteConfigError
+        Naming the entry and what to change, or how to obtain a stack that has
+        the setting. An older one would ignore it, and the links would be
+        missing without a word.
+
+    Notes
+    -----
+    **Developer note.** The rules are those of the extension: it is asked here
+    only so that the message names ``site.toml``, the file the owner edits.
+    """
+    if not searches:
+        return
+    if not (stack.directory / "_sphinx_ai_learn" / "_searches.py").is_file():
+        raise SiteConfigError(
+            f"site.toml: [look_further] is newer than the {stack.source} stack "
+            "(no _sphinx_ai_learn/_searches.py): run python tools/sphinx_ext_vendor.py sync "
+            "--upgrade, or empty the table"
+        )
+    rules = importlib.import_module(stack.module("_sphinx_ai_learn") + "._searches")
+    try:
+        rules.check_searches(dict(searches))
+    except ValueError as exc:
+        raise SiteConfigError(f"site.toml: [look_further] {exc}") from exc
 
 
 def check_theme(theme: str) -> None:

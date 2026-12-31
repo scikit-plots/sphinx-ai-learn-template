@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **A site names the search pages where its readers can look further**: the new, optional table `[look_further]` in
+  `site.toml`, a name and an address for each. The links stand below a draft and on the page of each topic, source and open
+  problem. Without the table there are only links to pages of the site itself, and an existing `site.toml` needs no edit. A
+  site made from this template takes the new `docs/conf.py` and `docs/_ext/learn_site.py` with `copier update`.
 - **One page for all media**, `learn-ai/media/index.html`, like the page of the topic prompts: what there is of each medium,
   its list, its form, and a switch for its section on the pages of topics. The first page and the menu show it in place of
   the four lists. Their addresses stay as they are, and they stand below the new page. A site made from this template adds

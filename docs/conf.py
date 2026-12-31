@@ -27,6 +27,7 @@ try:
     SITE = learn_site.load_site_config(REPO / "site.toml")
     STACK = learn_site.resolve_stack(REPO, SITE.stack_source)
     learn_site.check_members(STACK, media=SITE.media, runtime=SITE.runtime)
+    learn_site.check_look_further(STACK, SITE.look_further)
     learn_site.check_requirements(media=SITE.media, runtime=SITE.runtime)
     learn_site.check_theme(SITE.theme)
 except learn_site.SiteConfigError as exc:  # one clean line instead of a traceback
@@ -53,6 +54,7 @@ ai_learn_site_id = SITE.site_id
 ai_learn_runtime = SITE.runtime
 ai_learn_media = SITE.media
 ai_learn_media_store = SITE.media_store
+ai_learn_look_further = dict(SITE.look_further)
 learn_site_stack_source = STACK.source
 learn_site_repo_root = str(REPO)
 learn_site_manifest = SITE.manifest
