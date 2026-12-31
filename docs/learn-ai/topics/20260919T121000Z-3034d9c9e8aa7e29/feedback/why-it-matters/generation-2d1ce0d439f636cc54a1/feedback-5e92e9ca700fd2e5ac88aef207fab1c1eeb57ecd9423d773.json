@@ -1,0 +1,12 @@
+{
+  "contract": "learn.generation-feedback.v1",
+  "feedback": {
+    "contributor": "Anonymous",
+    "id": "feedback-5e92e9ca700fd2e5ac88aef207fab1c1eeb57ecd9423d773",
+    "mode": "quick",
+    "rating": 1
+  },
+  "generation_id": "generation-2d1ce0d439f636cc54a1",
+  "record_id": "topic-bayesian-regression",
+  "section_id": "why-it-matters"
+}
