@@ -1,15 +1,20 @@
 /* What a new entry is asked for, and how the answer becomes a draft: a title and the overview, or a title and an instruction.
- * The other parts of a page come later, one by one, from its own page (section-generation.js).
+ * The other parts come one by one, below the draft (draft-parts.js) or from the page (section-generation.js). They are no part of what this
+ * file reads and changes: a part that was written alone has a `provenance` of its own, and stays as it is.
  *
  * window.AI_LEARN_ENTRY_DRAFT = {
  *   ask(kind, title)                   the words that tell a model what to write; title is the one that the reader typed, or ''
  *   extras(kind, gaps, questions)      the same for the two ticks of the settings; '' without one
- *   read(kind, reply, {title, url})    {draft, aside, around}: the draft that an answer holds, never refused for its form or its length.
+ *   read(kind, reply, {title, url})    {draft, aside, around, doubts}: the draft that an answer holds, never refused for its form or its length.
  *                                      Every word of its text is in the draft. aside: what is surely no text, such as notes that a model
- *                                      wrote to itself. around: the text begins or ends with words that can be a greeting
+ *                                      wrote to itself. around: the text begins or ends with words that can be a greeting.
+ *                                      doubts: what only a reader can decide. 'code': nothing says for sure where a block of code begins
+ *                                      or ends. 'notes': the title or the text has a mark that a model sets around its notes
+ *   body(reply, title)                {value, aside, doubts}: 'words' is `around` of read(). The text of one part, without a fence around it and without its own title above it
  *   problem(draft)                     why this draft cannot be sent as it is: what is empty or too long, or ''
  *   parts(draft)                       what a reader can read and change: rows of {key, label, value, list, needed, most, line}
  *   change(draft, title, values)       the draft with other words; values has the text of each key. An error says what is missing
+ *   left(doubts, from, next)           the doubts that are still open after a change: those about words that nobody touched
  *   text(draft)                        the whole draft as Markdown, without its title
  * }
  * It knows no page and no service. A text is read with text.js, so a draft and a published page have the same rules.
@@ -116,26 +121,32 @@
    *
    * A mark without a name can open a block or end one, and the lines beside it say which: one that opens has an empty line before it and
    * code behind it, one that ends has code before it and an empty line behind it. Where they do not say it, a fence that begins with the
-   * title that was asked for is around the answer, and every other one stays as it is. Behind such a title a mark also ends the open
-   * block when the code has an empty line at its end. A shorter mark than the first one ends nothing.
+   * title that was asked for is around the answer, and every other one stays as it is. A shorter mark than the first one ends nothing.
+   *
+   * A wrong example, a sentence and the right one can have the same marks as an entry with code in it. `isUnsure` says so, and the reader
+   * decides. Where the marks speak for two examples, the answer stays as it came: a title can be wrong then, but no sentence is.
    */
   function unfenced(value, typed, kind) {
-    const lines = value.split('\n'), first = lines.findIndex(line => FENCE.test(line)), kept = {value, around: false};
+    const lines = value.split('\n'), first = lines.findIndex(line => FENCE.test(line)), kept = {value, around: false, isUnsure: false};
     if (first < 0 || !isBrief(lines.slice(0, first))) return kept;
     const [, mark, language] = FENCE.exec(lines[first]), isMarkdown = /^(?:markdown|md)$/i.test(language);
     if (!isMarkdown && language && !/^(?:text|txt|plaintext|plain|json)$/i.test(language)) return kept;
     const title = titleIn(lines.slice(first + 1).find(line => line.trim()) || ''), isAnswer = Boolean(title && !typed);
     const isEnd = line => line.trim().length >= mark.length && [...line.trim()].every(sign => sign === mark[0]);
     /** How the blocks between two lines stand: '' when all are whole, else what the last open one is. null: they do not fit. */
-    const inside = (from, to) => {
+    let isUnsure = false;
+    const inside = (from, to = lines.length) => {
       let open = '';
-      for (let at = from; at < (to ?? lines.length); at += 1) {
+      isUnsure = false;
+      for (let at = from; at < to; at += 1) {
         const found = FENCE.exec(lines[at]);
         if (!found || found[1][0] !== mark[0] || found[1].length < mark.length) continue;
         const before = Boolean(lines[at - 1].trim()), behind = Boolean(lines[at + 1]?.trim()), opens = !before && behind, ends = before && !behind;
         if (found[2]) { if (open) return null; open = 'named'; continue; }
-        if (open) { if (open === 'plain' && opens && !(isMarkdown && isAnswer)) return null; open = ''; continue; }
+        if (open === 'plain' && opens) return null;
+        if (open) { isUnsure = isUnsure || (open === 'plain' && !ends && at + 1 < to); open = ''; continue; }
         if (ends || !(opens || (isMarkdown && isAnswer))) return null;
+        isUnsure = isUnsure || !opens;
         open = 'plain';
       }
       return open;
@@ -143,10 +154,10 @@
     let last = lines.length - 1;
     while (last > first && !isEnd(lines[last])) last -= 1;
     const whole = last > first && inside(first + 1, last) === '' && isBrief(lines.slice(last + 1));
-    if (!whole && !((isMarkdown && ['', 'named'].includes(inside(first + 1))) || (title && !lines.slice(first + 1).some(line => FENCE.test(line))))) return kept;
+    if (!whole && !((isMarkdown && ['', 'named'].includes(inside(first + 1))) || (title && !lines.slice(first + 1).some(line => FENCE.test(line))))) return {...kept, isUnsure: isMarkdown || Boolean(title && isEnd(lines[lines.length - 1]))};
     const inner = text(lines.slice(first + 1, whole ? last : undefined).join('\n')), before = text(lines.slice(0, first).join('\n')), after = whole ? text(lines.slice(last + 1).join('\n')) : '';
     if (!inner || (/^json$/i.test(language) && !isDraft(parsed(inner), kind)) || ((before || after) && !isAnswer)) return {...kept, around: Boolean(before || after)};
-    return {value: joined(before, inner, after), around: Boolean(before || after)};
+    return {value: joined(before, inner, after), around: Boolean(before || after), isUnsure};
   }
 
   /** The notes that a model wrote to itself before its answer. Some services take their first mark away. Without an answer behind them they are the answer. */
@@ -159,6 +170,11 @@
     if (inLine && /[.!?…。！？]["'”’»)\]*]*[ \t]*$/.test(inLine[1]) && titleIn(inLine[2].split('\n')[0]) && inLine[1].split('\n').filter(line => FENCE.test(line)).length % 2 === 0) return {value: text(inLine[2]), aside: text(inLine[1])};
     const isEnd = found && text(found[2]) && (value[0] === '<' || !(/<think/i.test(value) || found[1].split('\n').filter(line => FENCE.test(line)).length % 2));
     return isEnd ? {value: text(found[2]), aside: text(found[1])} : {value, aside: ''};
+  }
+  /** Whether a text has a mark of such notes outside of its code. Nobody but its reader knows whether it speaks about the mark. */
+  function hasNotes(value) {
+    let isCode = false;
+    return value.split('\n').some(line => { if (FENCE.test(line)) { isCode = !isCode; return false; } return !isCode && /<\/?(?:think|thinking|reasoning)>/i.test(line.replace(/`[^`]*`/g, '')); });
   }
   /** The head of a file, between two lines of dashes: "name: ..." and "description: ...". */
   function headed(value) {
@@ -286,7 +302,17 @@
     const draft = {contract: CONTRACT[kind] || RECORD, kind, ...made, title: made.title || nameOf(made.instruction || made.sections[0].body) || 'Untitled'};
     if (kind === 'source') Object.assign(draft, {url, metadata_questions: draft.metadata_questions || [], requires_metadata_review: true});
     if (kind === 'problem') draft.status = 'open';
-    return {draft, aside: joined(notes.aside, inner), around: !isObject && (answer.around || Boolean(ahead))};
+    const isNoted = hasNotes(`${draft.title}\n\n${whole(draft)}`), doubts = [!isObject && answer.isUnsure && 'code', isNoted && 'notes'].filter(Boolean);
+    return {draft, aside: joined(notes.aside, inner), around: !isObject && !isNoted && (answer.around || Boolean(ahead)), doubts};
+  }
+
+  /** The rows that were written with the overview. The others have a writer of their own. */
+  const together = draft => (Array.isArray(draft.sections) ? draft.sections : []).filter(row => row && typeof row === 'object' && !row.provenance);
+  function body(reply, title) {
+    const notes = thought(text(reply));
+    const bare = value => { const [first, ...rest] = value.split('\n'), heading = HEADING.exec(first); return heading && same(plain(heading[2]), title) ? text(rest.join('\n')) : value; };
+    const found = unfenced(bare(notes.value), title, 'topic'), value = bare(found.value), isNoted = hasNotes(value);
+    return {value, aside: notes.aside, doubts: [found.isUnsure && 'code', isNoted && 'notes', found.around && !isNoted && 'words'].filter(Boolean)};
   }
 
   function parts(draft) {
@@ -297,7 +323,7 @@
       ];
     }
     // A draft of an earlier version, or one that a site changed, can lack anything.
-    const sections = (Array.isArray(draft.sections) ? draft.sections : []).filter(row => row && typeof row === 'object'), rows = sections.map((row, index) => (
+    const sections = together(draft), rows = sections.map((row, index) => (
       {key: `section:${index}`, label: text(row.title) || `Part ${index + 1}`, value: text(row.body), needed: true, most: MOST.body}));
     if (!rows.length) rows.push({key: 'summary', label: 'Overview', value: text(draft.summary), needed: true, most: 2000});
     for (const [key, label] of Object.entries(LISTS)) {
@@ -320,16 +346,16 @@
     return '';
   }
   function change(draft, title, values) {
-    const next = JSON.parse(JSON.stringify(draft)), first = text(draft.sections?.[0]?.body);
+    const next = JSON.parse(JSON.stringify(draft)), first = text(together(draft)[0]?.body);
     next.title = text(title);
     for (const {key, list} of parts(draft)) {
       if (!(key in values)) continue;
       const value = text(values[key]), section = /^section:(\d+)$/.exec(key);
-      if (section) next.sections.filter(row => row && typeof row === 'object')[section[1]].body = value;
+      if (section) together(next)[section[1]].body = value;
       else next[key] = list ? value.split('\n').map(line => line.trim()).filter(Boolean) : value;
     }
     // The line of the lists follows the text that it was made from. One that somebody wrote stays.
-    if (first && draft.summary === summaryOf(first)) next.summary = summaryOf(next.sections[0].body);
+    if (first && draft.summary === summaryOf(first)) next.summary = summaryOf(together(next)[0].body);
     const wrong = problem(next);
     if (wrong) throw new Error(wrong);
     return next;
@@ -338,5 +364,10 @@
     const rows = parts(draft).filter(part => part.value), single = rows.length === 1;
     return rows.map(({label, value, list}) => `${single ? '' : `## ${label}\n\n`}${list ? value.split('\n').map(line => `- ${line}`).join('\n') : value}`).join('\n\n');
   }
-  window.AI_LEARN_ENTRY_DRAFT = {ask, extras, read, problem, parts, change, text: whole};
+  /** The doubts that are left when a reader has changed a draft: those about words that are still the same. */
+  function left(doubts, from, next) {
+    const isText = whole(from) === whole(next), isTitle = from.title === next.title;
+    return doubts.filter(doubt => (doubt === 'notes' ? (isText && hasNotes(whole(next))) || (isTitle && hasNotes(next.title)) : isText));
+  }
+  window.AI_LEARN_ENTRY_DRAFT = {ask, extras, read, body, problem, parts, change, left, text: whole};
 })();
