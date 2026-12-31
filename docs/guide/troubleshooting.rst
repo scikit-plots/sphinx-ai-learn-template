@@ -23,6 +23,9 @@ in the message itself.
    * - ``ai_learn_media_store does not say where these files are kept``
      - A record names a stored file. Set ``repository_url`` in ``site.toml``, or
        name a place in ``[media_store]``; see :doc:`authoring`.
+   * - ``[look_further] '...': the address needs {title} once``
+     - Search on that page for one word, copy the address, and put ``{title}``
+       where the word stands; see :doc:`customizing`.
    * - ``vendored _sphinx_ext differs from sphinx-ext.lock.json``
      - Someone edited ``vendor/``. Run ``python tools/sphinx_ext_vendor.py sync``
        (add ``--prune-unowned`` for extra files). To change extension code, use a

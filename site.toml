@@ -48,6 +48,14 @@ explorer_search_variant = "pill-overflow"
 # image = "/_static/media"
 # audio = ["github", "huggingface"]  # the first is the main place, then the copies
 
+[look_further]
+# Search pages where a reader can look further: below a draft, and on the page of each
+# topic, source and open problem. One line for each, at most 12: a name in quotation
+# marks, and an https:// address with {title} where the title goes. Take the pages that
+# fit your subject and your language. Empty = links only to pages of this site.
+# See docs/guide/customizing.rst.
+# "Wikipedia" = "https://en.wikipedia.org/w/index.php?search={title}"
+
 [endpoint]
 # Where the pages' AI requests go: the public base URL of YOUR AI proxy (an HF
 # Space or any host running the scikit-plots proxy). Needs runtime = "endpoint"

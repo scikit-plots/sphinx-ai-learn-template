@@ -64,6 +64,7 @@ def test_minimal_file_gets_documented_defaults(tmp_path):
         (MINIMAL + "[media_store]\npicture = 'github'\n", r"unknown key\(s\) in \[media_store\]"),
         (MINIMAL + "[media_store]\nimage = true\n", "media_store.image must be a place"),
         (MINIMAL + "[media_store]\nimage = []\n", "media_store.image must be a place"),
+        ("look_further = 'https://example.org'\n" + MINIMAL, r"\[look_further\] must be a table"),
         (MINIMAL + "[stack]\nsource = 'relative/_sphinx_ext'\n", "absolute path"),
         ('schema = 1\n[project]\nname = "x\\u0007"\n', "control characters"),
     ],
@@ -124,6 +125,57 @@ def test_every_repository_url_gives_a_setting_that_the_extension_reads(tmp_path,
 
 def test_media_kinds_are_those_of_the_extension():
     assert set(learn_site.MEDIA_KINDS) == set(extension_stores().KINDS)
+
+
+def look_further(tmp_path: Path, table: str) -> dict:
+    """Read a table ``[look_further]`` and ask the extension, as ``docs/conf.py`` does."""
+    site = learn_site.load_site_config(write(tmp_path, MINIMAL + "[look_further]\n" + table), {})
+    learn_site.check_look_further(learn_site.resolve_stack(REPO, "vendored"), site.look_further)
+    return dict(site.look_further)
+
+
+def test_a_site_names_its_search_pages_in_its_own_order(tmp_path):
+    table = (
+        '"Zoo" = "https://zoo.example/?q={title}"\n'
+        '"Büchersuche" = "https://b.example/{title}"\n'
+        'Atlas = "https://a.example/s#{title}"\n'
+    )
+    assert list(look_further(tmp_path, table)) == ["Zoo", "Büchersuche", "Atlas"]
+    assert look_further(tmp_path, "") == {}
+    # The example of the file itself works once its owner takes the "# " away.
+    text = (REPO / "site.toml").read_text(encoding="utf-8")
+    example = next(line[2:] for line in text.splitlines() if '" = "https' in line)
+    assert list(look_further(tmp_path, example)) == ["Wikipedia"]
+
+
+@pytest.mark.parametrize(
+    ("table", "message"),
+    [
+        ('"Zoo" = "http://zoo.example/?q={title}"', "'Zoo': the address must begin with https://"),
+        ('"Zoo" = "https://zoo.example/"', "'Zoo': the address needs {title} once"),
+        ('"Zoo" = "https://{title}.example/"', "'Zoo': .*{title} comes after it"),
+        ('"Zoo" = "https://me:word@zoo.example/{title}"', "'Zoo': .*user name or a password"),
+        ('"Zoo" = 3', "'Zoo': the address must be plain characters"),
+        # A name with a point and no quotation marks is a table in TOML.
+        ('zoo.example = "https://zoo.example/{title}"', "'zoo': the address must be plain"),
+        ('"" = "https://zoo.example/{title}"', "must be a name of 1 to"),
+        ("\n".join(f'"{n}" = "https://z.example/{{title}}"' for n in range(13)), "12 is the most"),
+    ],
+)
+def test_a_wrong_search_page_is_named_with_the_file_to_edit(tmp_path, table, message):
+    with pytest.raises(
+        learn_site.SiteConfigError, match=rf"^site\.toml: \[look_further\] .*{message}"
+    ):
+        look_further(tmp_path, table)
+
+
+def test_search_pages_need_a_stack_that_has_them(tmp_path):
+    """An older one would ignore the setting, and the links would be missing without a word."""
+    (tmp_path / "_sphinx_ai_learn").mkdir()
+    old = learn_site.Stack("installed", "old", tmp_path, 1)
+    learn_site.check_look_further(old, {})
+    with pytest.raises(learn_site.SiteConfigError, match="newer than the installed stack"):
+        learn_site.check_look_further(old, {"Zoo": "https://zoo.example/{title}"})
 
 
 def test_environment_overrides_theme_and_validates_it(tmp_path):

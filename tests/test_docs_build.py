@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 import importlib.util
 import json
+import re
 import textwrap
 from pathlib import Path
 
@@ -101,6 +102,30 @@ def test_strict_build_produces_the_site_and_a_manifest(repo_copy, tmp_path):
     assert manifest["content_revision"].startswith("tree-")
     assert "_sphinx_ext._sphinx_ai_learn" in manifest["extensions"]
     assert not any((html / "_sources").rglob("*.txt"))  # generated RST is not republished
+
+
+def test_the_search_pages_of_site_toml_are_on_the_pages(repo_copy, tmp_path):
+    """Each record page has the links with its own title, and a mistake stops the build."""
+    settings = repo_copy / "site.toml"
+    text = settings.read_text(encoding="utf-8")
+    line = '"Zoo" = "https://zoo.example/?q={title}&in=all"\n'
+    settings.write_text(text.replace("[look_further]\n", "[look_further]\n" + line), "utf-8")
+    result = sphinx_build(repo_copy, tmp_path / "right")
+    assert result.returncode == 0, result.stdout + result.stderr
+    topics = tmp_path / "right/html/learn-ai/topics"
+    links = [
+        re.search(r'href="https://zoo\.example/\?q=([^"&]+)&amp;in=all"', page.read_text("utf-8"))
+        for page in topics.glob("2*/index.html")
+    ]
+    assert links and all(links)
+    assert "{title}" not in {link[1] for link in links}
+
+    settings.write_text(
+        text.replace("[look_further]\n", '[look_further]\n"Zoo" = "zoo"\n'), "utf-8"
+    )
+    result = sphinx_build(repo_copy, tmp_path / "wrong")
+    assert result.returncode != 0
+    assert "site.toml: [look_further] 'Zoo': the address needs {title} once" in result.stderr
 
 
 def test_serial_and_parallel_builds_are_byte_identical(repo_copy, tmp_path):
