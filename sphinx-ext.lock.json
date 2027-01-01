@@ -55,7 +55,7 @@
     "_sphinx_ai_learn/_explorer.py": "sha256:de8a722ffbf843bda6e1a857d966e056aed3533dc0aeb20f8f69a145c168694f",
     "_sphinx_ai_learn/_form.py": "sha256:4b3d412326c2bf8bf41442008be6b02ff494fe3d8bcfed888bbca8fdbfeec661",
     "_sphinx_ai_learn/_generation.py": "sha256:d39cf48c43e07940d0d936ba72f66b36b69fe2e08be89f98ab0c3aaff8e48ddb",
-    "_sphinx_ai_learn/_join.py": "sha256:02eae407b133001c80d7439ab4c8e4659bcc8bc90457bef72822e28643c00853",
+    "_sphinx_ai_learn/_join.py": "sha256:de32720909e6e26047665a5119c75038337bccded47feee6c2b68abcb224ea79",
     "_sphinx_ai_learn/_materialize.py": "sha256:944e1c539d0ec7f8572b860f6244c7a2bfaf35eef437595ac3c120921cc12357",
     "_sphinx_ai_learn/_media.py": "sha256:73694c03045035a76768981fe90457ab00300c11125318c431c313d498034925",
     "_sphinx_ai_learn/_media_cli.py": "sha256:cb6e8241f2e2a6965bf43feedef435a54cecdb02ad4660a99bc93a4abbc7af57",
@@ -243,12 +243,12 @@
   },
   "schema": "sphinx-ext-vendor.lock.v1",
   "source": {
-    "commit": "7c2fe77df8052c8783e3654126277687a31877fb",
+    "commit": "97f4da0f941c67222608fb356cafa094153b8064",
     "dirty": false,
     "ref": "main",
     "repository": "https://github.com/scikit-plots/scikit-plots.git",
     "subdir": "scikitplot/_externals/_sphinx_ext"
   },
   "tool_version": "1.0.0",
-  "tree_digest": "sha256:bc606e35864fd2ca721b5ef259d29d3091636579952ecbd07841bbbb7e82eec4"
+  "tree_digest": "sha256:0bf326de6b56d1b8b8cda5ca0b0dcaf73ff3bcf328ef496375bef6af793e8556"
 }
