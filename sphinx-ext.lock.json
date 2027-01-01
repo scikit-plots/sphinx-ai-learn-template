@@ -61,7 +61,7 @@
     "_sphinx_ai_learn/_media_cli.py": "sha256:cb6e8241f2e2a6965bf43feedef435a54cecdb02ad4660a99bc93a4abbc7af57",
     "_sphinx_ai_learn/_models_page.py": "sha256:d16fccf4b487cd0b60ca00fc40be3623debc20f70206ae2c68a38e2c594904e5",
     "_sphinx_ai_learn/_pages.py": "sha256:717bb3792f5ae0ee0881d00b21ee018af74c0cd1594c7e178e20e4688aefadd5",
-    "_sphinx_ai_learn/_publication.py": "sha256:75947c121031129be11cd0cbaf29fa3de8787b13e306717c34fe43b87f654b1f",
+    "_sphinx_ai_learn/_publication.py": "sha256:5d9302b7499922ede7f945133772d78fb75fd86932bef07ba774571572ac30d6",
     "_sphinx_ai_learn/_publication_cli.py": "sha256:96efbb6f96ea741357a3fa8be8a92aff108f3b1a423b9335e208b4f64297cae5",
     "_sphinx_ai_learn/_publication_drift_cli.py": "sha256:98041ad2eb9b0182ec1e01ceb0d6dcd1e53341a15d15afc9db8936aeb8720e9e",
     "_sphinx_ai_learn/_publication_request_cli.py": "sha256:2cd83f53a5e8a433d723ab5c2e8eb947b7543e96e83d469524bd298ee00e6444",
@@ -245,12 +245,12 @@
   },
   "schema": "sphinx-ext-vendor.lock.v1",
   "source": {
-    "commit": "a59d6556f8d09af3e1616b89cbaccee3cfb95092",
+    "commit": "d02bf05c5f496650f2004db7e4467b97d89e0e6f",
     "dirty": false,
     "ref": "main",
     "repository": "https://github.com/scikit-plots/scikit-plots.git",
     "subdir": "scikitplot/_externals/_sphinx_ext"
   },
   "tool_version": "1.0.0",
-  "tree_digest": "sha256:7b74b7b0bc47406e21a9416448c28a01bbb7452e1c16769cef0acf13670ff528"
+  "tree_digest": "sha256:63e383a1efbec465a7b3a18152a120853aa0faa04e591c68d3381ae80e2634ad"
 }
